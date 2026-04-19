@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { S3Storage } from "coze-coding-dev-sdk";
+import { getSupabaseClient } from "@/storage/database/supabase-client";
 
 export async function POST(request: NextRequest) {
   try {
-    const { imageBase64, fileName } = await request.json();
+    const {
+      imageBase64,
+      audioBase64,
+      rawText,
+      polishedText,
+      style,
+    } = await request.json();
 
     if (!imageBase64) {
       return NextResponse.json(
@@ -11,13 +18,6 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-
-    // Decode base64 to buffer
-    const base64Data = imageBase64.replace(
-      /^data:image\/\w+;base64,/,
-      ""
-    );
-    const buffer = Buffer.from(base64Data, "base64");
 
     const storage = new S3Storage({
       endpointUrl: process.env.COZE_BUCKET_ENDPOINT_URL,
@@ -27,20 +27,61 @@ export async function POST(request: NextRequest) {
       region: "cn-beijing",
     });
 
-    const safeName = fileName || `plog_${Date.now()}.png`;
-    const key = await storage.uploadFile({
-      fileContent: buffer,
-      fileName: safeName,
+    // Upload image
+    const imgBase64Data = imageBase64.replace(
+      /^data:image\/\w+;base64,/,
+      ""
+    );
+    const imgBuffer = Buffer.from(imgBase64Data, "base64");
+    const imageKey = await storage.uploadFile({
+      fileContent: imgBuffer,
+      fileName: `plogs/plog_${Date.now()}.png`,
       contentType: "image/png",
     });
 
+    // Upload audio (if provided)
+    let audioKey: string | null = null;
+    if (audioBase64) {
+      const audBase64Data = audioBase64.replace(
+        /^data:audio\/\w+;base64,/,
+        ""
+      );
+      const audBuffer = Buffer.from(audBase64Data, "base64");
+      audioKey = await storage.uploadFile({
+        fileContent: audBuffer,
+        fileName: `plogs/audio_${Date.now()}.wav`,
+        contentType: "audio/wav",
+      });
+    }
+
+    // Save metadata to database
+    const client = getSupabaseClient();
+    const { data, error } = await client
+      .from("plogs")
+      .insert({
+        image_key: imageKey,
+        audio_key: audioKey,
+        raw_text: rawText || null,
+        polished_text: polishedText || null,
+        style: style || "playful",
+      })
+      .select("id")
+      .single();
+
+    if (error) {
+      throw new Error(`保存到数据库失败: ${error.message}`);
+    }
+
+    // Generate download URL
     const downloadUrl = await storage.generatePresignedUrl({
-      key,
+      key: imageKey,
       expireTime: 86400,
     });
 
     return NextResponse.json({
-      key,
+      id: data.id,
+      imageKey,
+      audioKey,
       downloadUrl,
     });
   } catch (error: unknown) {

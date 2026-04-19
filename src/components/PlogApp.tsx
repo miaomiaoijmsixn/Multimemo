@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useCallback, useEffect } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   Mic,
@@ -630,14 +631,25 @@ export default function PlogApp() {
 
       if (!blob) throw new Error("生成图片失败");
 
-      // Upload to storage and get download URL
-      const base64 = await blobToBase64(blob);
+      const imageBase64 = await blobToBase64(blob);
+
+      // Convert audio to WAV base64 if available
+      let audioBase64: string | null = null;
+      if (currentImage.audioBlob) {
+        const wavBlob = await convertToWav(currentImage.audioBlob);
+        audioBase64 = await blobToBase64(wavBlob);
+      }
+
+      // Upload to storage and save to database
       const res = await fetch("/api/save-plog", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          imageBase64: base64,
-          fileName: `plog_${Date.now()}.png`,
+          imageBase64,
+          audioBase64,
+          rawText: currentImage.text,
+          polishedText: currentImage.polishedText,
+          style: selectedStyle,
         }),
       });
 
@@ -674,7 +686,7 @@ export default function PlogApp() {
     } finally {
       setIsSaving(false);
     }
-  }, [currentImage, renderCanvas]);
+  }, [currentImage, renderCanvas, selectedStyle]);
 
   /* ──── Display text for the current image ──── */
   const displayText = isPolishing
@@ -699,6 +711,13 @@ export default function PlogApp() {
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <Link
+              href="/memories"
+              className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center hover:bg-primary/20 transition-morandi"
+              title="我的记忆"
+            >
+              <span className="text-sm">📋</span>
+            </Link>
             <input
               ref={fileInputRef}
               type="file"
