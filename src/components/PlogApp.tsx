@@ -36,12 +36,12 @@ interface StyleConfig {
   fontClass: string;
   canvasFont: string;
   textColor: string;
-  bgGradient: string;
   textSize: number;
   lineHeight: number;
   padding: number;
-  borderRadius: number;
   position: "bottom" | "center" | "top";
+  shadowColor: string;
+  shadowBlur: number;
 }
 
 /* ──────────────── Style Definitions ──────────────── */
@@ -53,38 +53,38 @@ const STYLE_CONFIGS: Record<PlogStyle, StyleConfig> = {
     fontClass: "font-[var(--font-playful)]",
     canvasFont: "ZCOOL KuaiLe",
     textColor: "#FFFFFF",
-    bgGradient: "linear-gradient(135deg, rgba(168,150,128,0.85), rgba(181,196,177,0.85))",
-    textSize: 22,
-    lineHeight: 1.6,
-    padding: 20,
-    borderRadius: 16,
-    position: "bottom",
+    textSize: 110,
+    lineHeight: 1.5,
+    padding: 40,
+    position: "center",
+    shadowColor: "rgba(0,0,0,0.6)",
+    shadowBlur: 16,
   },
   literary: {
     name: "文艺清新",
     emoji: "🌿",
     fontClass: "font-[var(--font-literary)]",
     canvasFont: "Noto Serif SC",
-    textColor: "#5A5049",
-    bgGradient: "linear-gradient(180deg, rgba(240,235,227,0.92), rgba(221,213,202,0.88))",
-    textSize: 18,
-    lineHeight: 1.8,
-    padding: 24,
-    borderRadius: 4,
+    textColor: "#F5F0E8",
+    textSize: 90,
+    lineHeight: 1.6,
+    padding: 48,
     position: "bottom",
+    shadowColor: "rgba(40,30,20,0.55)",
+    shadowBlur: 12,
   },
   modern: {
     name: "简约现代",
     emoji: "◻️",
     fontClass: "font-[var(--font-modern)]",
     canvasFont: "Noto Sans SC",
-    textColor: "#FAF7F2",
-    bgGradient: "linear-gradient(180deg, rgba(90,80,73,0.88), rgba(90,80,73,0.75))",
-    textSize: 16,
-    lineHeight: 1.7,
-    padding: 18,
-    borderRadius: 0,
-    position: "bottom",
+    textColor: "#FFFFFF",
+    textSize: 80,
+    lineHeight: 1.55,
+    padding: 36,
+    position: "center",
+    shadowColor: "rgba(0,0,0,0.5)",
+    shadowBlur: 10,
   },
   vintage: {
     name: "复古胶片",
@@ -92,12 +92,12 @@ const STYLE_CONFIGS: Record<PlogStyle, StyleConfig> = {
     fontClass: "font-[var(--font-vintage)]",
     canvasFont: "ZCOOL XiaoWei",
     textColor: "#F0EBE3",
-    bgGradient: "linear-gradient(135deg, rgba(74,67,64,0.82), rgba(90,80,73,0.78))",
-    textSize: 20,
-    lineHeight: 1.7,
-    padding: 22,
-    borderRadius: 8,
+    textSize: 100,
+    lineHeight: 1.6,
+    padding: 44,
     position: "bottom",
+    shadowColor: "rgba(50,40,35,0.55)",
+    shadowBlur: 14,
   },
 };
 
@@ -268,7 +268,7 @@ export default function PlogApp() {
     // Draw image
     ctx.drawImage(img, 0, 0, w, h);
 
-    // Draw text overlay
+    // Draw text overlay (no background, shadow for readability)
     const text = currentImage?.polishedText || "";
     if (!text.trim()) return;
 
@@ -280,67 +280,38 @@ export default function PlogApp() {
 
     ctx.font = `${fontSize}px "${styleConfig.canvasFont}", sans-serif`;
     const lines = wrapText(ctx, text, maxWidth);
-    const textBlockHeight = lines.length * lineHeightPx + padding * 2;
+    const textBlockHeight = lines.length * lineHeightPx;
 
-    // Background position
-    let bgY: number;
+    // Text block position (no background box)
+    let textStartY: number;
     if (styleConfig.position === "bottom") {
-      bgY = h - textBlockHeight - padding;
+      textStartY = h - textBlockHeight - padding;
     } else if (styleConfig.position === "top") {
-      bgY = padding;
+      textStartY = padding;
     } else {
-      bgY = (h - textBlockHeight) / 2;
+      textStartY = (h - textBlockHeight) / 2;
     }
 
-    // Draw rounded rect background
-    const bgX = padding / 2;
-    const bgW = w - padding;
-    const bgH = textBlockHeight;
-    const r = styleConfig.borderRadius * scale;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(bgX + r, bgY);
-    ctx.lineTo(bgX + bgW - r, bgY);
-    ctx.quadraticCurveTo(bgX + bgW, bgY, bgX + bgW, bgY + r);
-    ctx.lineTo(bgX + bgW, bgY + bgH - r);
-    ctx.quadraticCurveTo(bgX + bgW, bgY + bgH, bgX + bgW - r, bgY + bgH);
-    ctx.lineTo(bgX + r, bgY + bgH);
-    ctx.quadraticCurveTo(bgX, bgY + bgH, bgX, bgY + bgH - r);
-    ctx.lineTo(bgX, bgY + r);
-    ctx.quadraticCurveTo(bgX, bgY, bgX + r, bgY);
-    ctx.closePath();
-
-    // Style-specific gradient
-    const gradient = ctx.createLinearGradient(bgX, bgY, bgX + bgW, bgY + bgH);
-    if (selectedStyle === "literary") {
-      gradient.addColorStop(0, "rgba(240,235,227,0.92)");
-      gradient.addColorStop(1, "rgba(221,213,202,0.88)");
-    } else if (selectedStyle === "modern") {
-      gradient.addColorStop(0, "rgba(90,80,73,0.88)");
-      gradient.addColorStop(1, "rgba(90,80,73,0.75)");
-    } else if (selectedStyle === "vintage") {
-      gradient.addColorStop(0, "rgba(74,67,64,0.82)");
-      gradient.addColorStop(1, "rgba(90,80,73,0.78)");
-    } else {
-      gradient.addColorStop(0, "rgba(168,150,128,0.85)");
-      gradient.addColorStop(1, "rgba(181,196,177,0.85)");
-    }
-
-    ctx.fillStyle = gradient;
-    ctx.fill();
-    ctx.restore();
-
-    // Draw text
+    // Draw text with shadow for readability
     ctx.fillStyle = styleConfig.textColor;
     ctx.font = `${fontSize}px "${styleConfig.canvasFont}", sans-serif`;
     ctx.textBaseline = "top";
+    ctx.shadowColor = styleConfig.shadowColor;
+    ctx.shadowBlur = styleConfig.shadowBlur * scale;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = Math.round(2 * scale);
 
     lines.forEach((line, i) => {
       const x = padding;
-      const y = bgY + padding + i * lineHeightPx;
+      const y = textStartY + i * lineHeightPx;
       ctx.fillText(line, x, y);
     });
+
+    // Reset shadow
+    ctx.shadowColor = "transparent";
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
   }, [currentImage, selectedStyle]);
 
   /* ──── Image Upload ──── */
