@@ -119,63 +119,62 @@ function blobToBase64(blob: Blob): Promise<string> {
 
 /* Convert audio blob to WAV format (ASR requires WAV/MP3/OGG/M4A) */
 async function convertToWav(audioBlob: Blob): Promise<Blob> {
-  const arrayBuffer = await audioBlob.arrayBuffer();
-  const audioContext = new AudioContext();
-  const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+  try {
+    const arrayBuffer = await audioBlob.arrayBuffer();
+    const audioContext = new AudioContext();
+    let audioBuffer: AudioBuffer;
+    try {
+      audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+    } catch (decodeErr) {
+      await audioContext.close();
+      throw new Error("音频解码失败，请尝试重新录音");
+    }
 
-  const numberOfChannels = audioBuffer.numberOfChannels;
-  const sampleRate = audioBuffer.sampleRate;
-  const length = audioBuffer.length;
+    // Use mono channel for ASR compatibility
+    const sampleRate = audioBuffer.sampleRate;
+    const length = audioBuffer.length;
+    const channelData = audioBuffer.getChannelData(0); // mono
 
-  // Interleave channels
-  let interleaved: Float32Array;
-  if (numberOfChannels === 1) {
-    interleaved = audioBuffer.getChannelData(0);
-  } else {
-    interleaved = new Float32Array(length * numberOfChannels);
-    for (let i = 0; i < length; i++) {
-      for (let ch = 0; ch < numberOfChannels; ch++) {
-        interleaved[i * numberOfChannels + ch] = audioBuffer.getChannelData(ch)[i];
+    // Create WAV buffer
+    const dataLength = length * 2; // 16-bit PCM
+    const wavBuffer = new ArrayBuffer(44 + dataLength);
+    const view = new DataView(wavBuffer);
+
+    // WAV header
+    const writeString = (offset: number, str: string) => {
+      for (let i = 0; i < str.length; i++) {
+        view.setUint8(offset + i, str.charCodeAt(i));
       }
+    };
+
+    writeString(0, "RIFF");
+    view.setUint32(4, 36 + dataLength, true);
+    writeString(8, "WAVE");
+    writeString(12, "fmt ");
+    view.setUint32(16, 16, true); // chunk size
+    view.setUint16(20, 1, true); // PCM format
+    view.setUint16(22, 1, true); // mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true); // byte rate (sampleRate * numChannels * bitsPerSample/8)
+    view.setUint16(32, 2, true); // block align (numChannels * bitsPerSample/8)
+    view.setUint16(34, 16, true); // bits per sample
+    writeString(36, "data");
+    view.setUint32(40, dataLength, true);
+
+    // Write PCM samples
+    let offset = 44;
+    for (let i = 0; i < length; i++) {
+      const sample = Math.max(-1, Math.min(1, channelData[i]));
+      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+      offset += 2;
     }
+
+    await audioContext.close();
+    return new Blob([wavBuffer], { type: "audio/wav" });
+  } catch (err) {
+    console.error("WAV conversion error:", err);
+    throw new Error("音频格式转换失败，请重新录音");
   }
-
-  // Create WAV buffer
-  const dataLength = interleaved.length * 2;
-  const wavBuffer = new ArrayBuffer(44 + dataLength);
-  const view = new DataView(wavBuffer);
-
-  // WAV header
-  const writeString = (offset: number, str: string) => {
-    for (let i = 0; i < str.length; i++) {
-      view.setUint8(offset + i, str.charCodeAt(i));
-    }
-  };
-
-  writeString(0, "RIFF");
-  view.setUint32(4, 36 + dataLength, true);
-  writeString(8, "WAVE");
-  writeString(12, "fmt ");
-  view.setUint32(16, 16, true); // chunk size
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, numberOfChannels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * numberOfChannels * 2, true); // byte rate
-  view.setUint16(32, numberOfChannels * 2, true); // block align
-  view.setUint16(34, 16, true); // bits per sample
-  writeString(36, "data");
-  view.setUint32(40, dataLength, true);
-
-  // Write PCM samples
-  let offset = 44;
-  for (let i = 0; i < interleaved.length; i++) {
-    const sample = Math.max(-1, Math.min(1, interleaved[i]));
-    view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
-    offset += 2;
-  }
-
-  await audioContext.close();
-  return new Blob([wavBuffer], { type: "audio/wav" });
 }
 
 /* Wrap text for canvas rendering */
@@ -221,6 +220,7 @@ export default function PlogApp() {
   const [polishedText, setPolishedText] = useState("");
   const [streamingText, setStreamingText] = useState("");
   const [showUploadHint, setShowUploadHint] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -458,7 +458,7 @@ export default function PlogApp() {
       setIsRecording(true);
     } catch (err) {
       console.error("Failed to start recording:", err);
-      alert("无法访问麦克风，请检查权限设置");
+      setErrorMessage("无法访问麦克风，请检查权限设置");
     }
   }, [currentIndex]);
 
@@ -515,7 +515,7 @@ export default function PlogApp() {
         }
       } catch (err) {
         console.error("Transcription error:", err);
-        alert(err instanceof Error ? err.message : "语音识别失败");
+        setErrorMessage(err instanceof Error ? err.message : "语音识别失败，请重试");
       } finally {
         setIsTranscribing(false);
       }
@@ -590,7 +590,7 @@ export default function PlogApp() {
         });
       } catch (err) {
         console.error("Polish error:", err);
-        alert(err instanceof Error ? err.message : "润色失败");
+        setErrorMessage(err instanceof Error ? err.message : "润色失败，请重试");
       } finally {
         setIsPolishing(false);
       }
@@ -669,7 +669,7 @@ export default function PlogApp() {
           link.click();
         }
       } catch {
-        alert("保存失败，请重试");
+        setErrorMessage("保存失败，请重试");
       }
     } finally {
       setIsSaving(false);
@@ -860,6 +860,19 @@ export default function PlogApp() {
                     (实时生成中)
                   </span>
                 )}
+              </div>
+            )}
+
+            {/* Error Message */}
+            {errorMessage && (
+              <div className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl bg-destructive/15 border border-destructive/30">
+                <p className="text-sm text-foreground">{errorMessage}</p>
+                <button
+                  onClick={() => setErrorMessage("")}
+                  className="flex-shrink-0 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
             )}
 

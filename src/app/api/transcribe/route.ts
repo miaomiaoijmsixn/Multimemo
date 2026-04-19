@@ -12,13 +12,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Strip data URI prefix if present (e.g. "data:audio/wav;base64,")
+    const rawBase64 = audioBase64.replace(/^data:audio\/[^;]+;base64,/, "");
+
     const customHeaders = HeaderUtils.extractForwardHeaders(request.headers);
     const config = new Config();
     const client = new ASRClient(config, customHeaders);
 
     const result = await client.recognize({
       uid: "plog-user",
-      ...(audioUrl ? { url: audioUrl } : { base64Data: audioBase64 }),
+      ...(audioUrl ? { url: audioUrl } : { base64Data: rawBase64 }),
     });
 
     return NextResponse.json({
