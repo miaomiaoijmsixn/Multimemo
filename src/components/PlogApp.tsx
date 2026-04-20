@@ -80,7 +80,7 @@ const FONT_CONFIGS: Record<FontStyle, FontConfig> = {
 
     retro: {
         name: "复古",
-        canvasFont: "SimSun, STSong, Songti SC, serif",
+        canvasFont: "HuWenMingMingChaoTi",
         cssClass: "font-[var(--font-retro)]",
         textColor: "#F0EBE3",
         shadowColor: "rgba(50,40,35,0.55)",
@@ -386,7 +386,7 @@ export default function PlogApp() {
         ctx.shadowBlur = 0;
         ctx.shadowOffsetX = 0;
         ctx.shadowOffsetY = 0;
-    }, [currentImage, fontStyle, fontSize]);
+    }, [currentImage, fontStyle, fontSize, fontColor]);
 
     const handlePointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
         const hasText = currentImage?.polishedText || currentImage?.text;
@@ -1022,7 +1022,97 @@ export default function PlogApp() {
                             <X className="w-4 h-4" />
                         </button>
                     </div>}
-                    {}
+                    <div
+                        className="space-y-3 px-4 py-3 rounded-xl bg-card border border-border/50">
+                        <p
+                            className="text-xs text-muted-foreground font-semibold tracking-wide"
+                            style={{
+                                fontFamily: "\"Noto Serif SC\", serif"
+                            }}>字体设计</p>
+                        {}
+                        <div className="grid grid-cols-4 gap-2">
+                            {FONT_KEYS.map(key => {
+                                const config = FONT_CONFIGS[key];
+                                const isActive = fontStyle === key;
+
+                                return (
+                                    <button
+                                        key={key}
+                                        onClick={() => setFontStyle(key)}
+                                        className={`
+                        flex items-center justify-center py-3 px-2 rounded-xl border-2 transition-morandi
+                        ${isActive ? "border-primary bg-primary/10 shadow-sm" : "border-transparent bg-muted/30 hover:bg-muted/50"}
+                      `}>
+                                        <span
+                                            className={`text-sm ${isActive ? "text-foreground font-medium" : "text-muted-foreground"} ${config.cssClass}`}
+                                            style={{
+                                                fontFamily: `"${config.canvasFont}", sans-serif`
+                                            }}>
+                                            {config.name}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        {}
+                        <div className="flex items-center gap-3">
+                            <span
+                                className="text-xs text-muted-foreground whitespace-nowrap"
+                                style={{
+                                    fontFamily: "\"Noto Serif SC\", serif",
+                                    fontWeight: "bold"
+                                }}>字号</span>
+                            <input
+                                type="range"
+                                min={0}
+                                max={200}
+                                step={2}
+                                value={fontSize}
+                                onChange={e => setFontSize(Number(e.target.value))}
+                                className="flex-1 h-1.5 appearance-none bg-muted rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:cursor-pointer" />
+                            <span className="text-xs text-muted-foreground w-8 text-right">{fontSize}</span>
+                        </div>
+                        {}
+                        <div className="flex items-center gap-3">
+                            <span className="text-xs text-muted-foreground whitespace-nowrap">颜色</span>
+                            <div
+                                className="flex items-center gap-2"
+                                style={{
+                                    borderColor: "#0A0A0A"
+                                }}>
+                                {FONT_COLORS.map(c => {
+                                    const isActive = fontColor === c.value;
+
+                                    return (
+                                        <button
+                                            key={c.key}
+                                            onClick={() => setFontColor(isActive ? null : c.value)}
+                                            title={c.label}
+                                            className={`w-7 h-7 rounded-full border-2 transition-morandi ${isActive ? "border-primary scale-110 shadow-md" : "border-transparent hover:scale-105"}`}
+                                            style={{
+                                                backgroundColor: c.value,
+                                                boxShadow: "rgba(0, 0, 0, 0.15) 0px 0px 30px 0px"
+                                            }}>
+                                            {isActive && <svg
+                                                className="w-full h-full p-1"
+                                                viewBox="0 0 20 20"
+                                                fill={c.value === "#FFFFFF" ? "#000" : c.value === "#F8C91C" ? "#000" : "#FFF"}>
+                                                <path
+                                                    fillRule="evenodd"
+                                                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                                    clipRule="evenodd" />
+                                            </svg>}
+                                        </button>
+                                    );
+                                })}
+                                {}
+                                {fontColor && <button
+                                    onClick={() => setFontColor(null)}
+                                    className="text-xs text-muted-foreground hover:text-foreground transition-morandi ml-1">重置
+                                                                        </button>}
+                            </div>
+                        </div>
+                    </div>
                     {displayText && !isTranscribing && <div
                         className="space-y-3 px-4 py-3 rounded-xl bg-card border border-border/50">
                         {}
@@ -1102,97 +1192,6 @@ export default function PlogApp() {
                         </div>
                     </div>}
                     {}
-                    <div
-                        className="space-y-3 px-4 py-3 rounded-xl bg-card border border-border/50">
-                        <p
-                            className="text-xs text-muted-foreground font-semibold tracking-wide"
-                            style={{
-                                fontFamily: "\"Noto Serif SC\", serif"
-                            }}>字体设计</p>
-                        {}
-                        <div className="grid grid-cols-4 gap-2">
-                            {FONT_KEYS.map(key => {
-                                const config = FONT_CONFIGS[key];
-                                const isActive = fontStyle === key;
-
-                                return (
-                                    <button
-                                        key={key}
-                                        onClick={() => setFontStyle(key)}
-                                        className={`
-                        flex items-center justify-center py-3 px-2 rounded-xl border-2 transition-morandi
-                        ${isActive ? "border-primary bg-primary/10 shadow-sm" : "border-transparent bg-muted/30 hover:bg-muted/50"}
-                      `}>
-                                        <span
-                                            className={`text-sm ${isActive ? "text-foreground font-medium" : "text-muted-foreground"} ${config.cssClass}`}
-                                            style={{
-                                                fontFamily: `"${config.canvasFont}", sans-serif`
-                                            }}>
-                                            {config.name}
-                                        </span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                        {}
-                        <div className="flex items-center gap-3">
-                            <span
-                                className="text-xs text-muted-foreground whitespace-nowrap"
-                                style={{
-                                    fontFamily: "\"Noto Serif SC\", serif",
-                                    fontWeight: "bold"
-                                }}>字号</span>
-                            <input
-                                type="range"
-                                min={24}
-                                max={100}
-                                step={2}
-                                value={fontSize}
-                                onChange={e => setFontSize(Number(e.target.value))}
-                                className="flex-1 h-1.5 appearance-none bg-muted rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:cursor-pointer" />
-                            <span className="text-xs text-muted-foreground w-8 text-right">{fontSize}</span>
-                        </div>
-                        {}
-                        <div className="flex items-center gap-3">
-                            <span className="text-xs text-muted-foreground whitespace-nowrap">颜色</span>
-                            <div
-                                className="flex items-center gap-2"
-                                style={{
-                                    borderColor: "#0A0A0A"
-                                }}>
-                                {FONT_COLORS.map(c => {
-                                    const isActive = fontColor === c.value;
-
-                                    return (
-                                        <button
-                                            key={c.key}
-                                            onClick={() => setFontColor(isActive ? null : c.value)}
-                                            title={c.label}
-                                            className={`w-7 h-7 rounded-full border-2 transition-morandi ${isActive ? "border-primary scale-110 shadow-md" : "border-transparent hover:scale-105"}`}
-                                            style={{
-                                                backgroundColor: c.value,
-                                                boxShadow: "rgba(0, 0, 0, 0.15) 0px 0px 30px 0px"
-                                            }}>
-                                            {isActive && <svg
-                                                className="w-full h-full p-1"
-                                                viewBox="0 0 20 20"
-                                                fill={c.value === "#FFFFFF" ? "#000" : c.value === "#F8C91C" ? "#000" : "#FFF"}>
-                                                <path
-                                                    fillRule="evenodd"
-                                                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                                                    clipRule="evenodd" />
-                                            </svg>}
-                                        </button>
-                                    );
-                                })}
-                                {}
-                                {fontColor && <button
-                                    onClick={() => setFontColor(null)}
-                                    className="text-xs text-muted-foreground hover:text-foreground transition-morandi ml-1">重置
-                                                                        </button>}
-                            </div>
-                        </div>
-                    </div>
                     {}
                     <Button
                         onClick={handleSave}
