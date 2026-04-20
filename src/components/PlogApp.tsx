@@ -31,7 +31,7 @@ interface ImageItem {
 }
 
 type TextStyle = "cute" | "funny" | "light" | "literary";
-type FontStyle = "literary" | "cute" | "classic" | "modern";
+type FontStyle = "literary" | "cute" | "retro" | "minimal";
 
 interface FontConfig {
     name: string;
@@ -78,17 +78,17 @@ const FONT_CONFIGS: Record<FontStyle, FontConfig> = {
         shadowBlur: 16
     },
 
-    classic: {
-        name: "古典",
-        canvasFont: "Noto Serif SC",
-        cssClass: "font-[var(--font-classic)]",
+    retro: {
+        name: "复古",
+        canvasFont: "OradanoMingChaoTi",
+        cssClass: "font-[var(--font-retro)]",
         textColor: "#F0EBE3",
         shadowColor: "rgba(50,40,35,0.55)",
         shadowBlur: 14
     },
 
-    modern: {
-        name: "现代",
+    minimal: {
+        name: "简约",
         canvasFont: "Noto Sans SC",
         cssClass: "font-[var(--font-modern)]",
         textColor: "#FFFFFF",
@@ -100,7 +100,14 @@ const FONT_CONFIGS: Record<FontStyle, FontConfig> = {
 const FONT_SIZE = 50;
 const LINE_HEIGHT = 1.55;
 const TEXT_PADDING = 40;
-const FONT_KEYS: FontStyle[] = ["literary", "cute", "classic", "modern"];
+const FONT_KEYS: FontStyle[] = ["literary", "cute", "retro", "minimal"];
+
+const FONT_COLORS: { key: string; label: string; value: string; shadowColor: string }[] = [
+    { key: "black", label: "黑色", value: "#000000", shadowColor: "rgba(255,255,255,0.5)" },
+    { key: "white", label: "白色", value: "#FFFFFF", shadowColor: "rgba(0,0,0,0.6)" },
+    { key: "kleinBlue", label: "克莱茵蓝", value: "#002FA7", shadowColor: "rgba(0,0,0,0.5)" },
+    { key: "yellow", label: "黄色", value: "#F8C91C", shadowColor: "rgba(0,0,0,0.5)" },
+];
 
 function generateId(): string {
     return `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -210,6 +217,7 @@ export default function PlogApp() {
     const [textStyle, setTextStyle] = useState<TextStyle>("light");
     const [fontStyle, setFontStyle] = useState<FontStyle>("literary");
     const [fontSize, setFontSize] = useState(FONT_SIZE);
+    const [fontColor, setFontColor] = useState<string | null>(null); // null = use font default
     const [isRecording, setIsRecording] = useState(false);
     const [isTranscribing, setIsTranscribing] = useState(false);
     const [isPolishing, setIsPolishing] = useState(false);
@@ -296,6 +304,7 @@ export default function PlogApp() {
         currentImage?.text,
         fontStyle,
         fontSize,
+        fontColor,
         currentImage?.textOffsetX,
         currentImage?.textOffsetY
     ]);
@@ -337,10 +346,12 @@ export default function PlogApp() {
         const offsetX = (currentImage?.textOffsetX || 0) * (w * 0.3);
         const offsetY = (currentImage?.textOffsetY || 0) * (h * 0.3);
         const textStartY = defaultY + offsetY;
-        ctx.fillStyle = fontConfig.textColor;
+        ctx.fillStyle = fontColor || fontConfig.textColor;
         ctx.font = `${scaledFontSize}px "${fontConfig.canvasFont}", sans-serif`;
         ctx.textBaseline = "top";
-        ctx.shadowColor = fontConfig.shadowColor;
+        ctx.shadowColor = fontColor
+            ? (FONT_COLORS.find(c => c.value === fontColor)?.shadowColor || "rgba(0,0,0,0.5)")
+            : fontConfig.shadowColor;
         ctx.shadowBlur = fontConfig.shadowBlur * scale;
         ctx.shadowOffsetX = 0;
         ctx.shadowOffsetY = Math.round(2 * scale);
@@ -853,7 +864,7 @@ export default function PlogApp() {
                                 fontFamily: "\"Noto Serif SC\", serif",
                                 fontSize: "16px"
                             }}>制作 Plog
-                                        </h1>
+                                                                    </h1>
                     </div>
                     <div className="flex items-center gap-2">
                         <input
@@ -914,7 +925,7 @@ export default function PlogApp() {
                                 fontFamily: "\"Noto Serif SC\", serif"
                             }}>
                             <GripVertical className="w-3 h-3" />拖拽移动 · 双击编辑
-                                            </div>}
+                                                                        </div>}
                         {}
                         {images.length > 1 && <>
                             <button
@@ -953,7 +964,7 @@ export default function PlogApp() {
                                 {isRecording ? <MicOff className="w-5 h-5" /> : isTranscribing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Mic className="w-5 h-5" />}
                             </button>
                             {isRecording && <p className="text-center text-xs text-white mt-2 drop-shadow-md">点击停止录音
-                                                  </p>}
+                                                                                  </p>}
                         </div>
                     </div>
                     {}
@@ -1037,7 +1048,7 @@ export default function PlogApp() {
                                 style={{
                                     fontFamily: "\"Noto Serif SC\", serif"
                                 }}>查看原始文字
-                                                    </summary>
+                                                                                    </summary>
                             <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{rawText}</p>
                         </details>}
                         {}
@@ -1123,17 +1134,55 @@ export default function PlogApp() {
                                 className="flex-1 h-1.5 appearance-none bg-muted rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:cursor-pointer" />
                             <span className="text-xs text-muted-foreground w-8 text-right">{fontSize}</span>
                         </div>
+                        {/* Font color picker */}
+                        <div className="flex items-center gap-3">
+                            <span className="text-xs text-muted-foreground whitespace-nowrap">颜色</span>
+                            <div className="flex items-center gap-2">
+                                {FONT_COLORS.map((c) => {
+                                    const isActive = fontColor === c.value;
+                                    return (
+                                        <button
+                                            key={c.key}
+                                            onClick={() => setFontColor(isActive ? null : c.value)}
+                                            title={c.label}
+                                            className={`w-7 h-7 rounded-full border-2 transition-morandi ${
+                                                isActive ? "border-primary scale-110 shadow-md" : "border-transparent hover:scale-105"
+                                            }`}
+                                            style={{ backgroundColor: c.value }}
+                                        >
+                                            {isActive && (
+                                                <svg className="w-full h-full p-1" viewBox="0 0 20 20" fill={c.value === "#FFFFFF" ? "#000" : c.value === "#F8C91C" ? "#000" : "#FFF"}>
+                                                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                                </svg>
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                                {/* Reset to default */}
+                                {fontColor && (
+                                    <button
+                                        onClick={() => setFontColor(null)}
+                                        className="text-xs text-muted-foreground hover:text-foreground transition-morandi ml-1"
+                                    >
+                                        重置
+                                    </button>
+                                )}
+                            </div>
+                        </div>
                     </div>
                     {}
                     <Button
                         onClick={handleSave}
                         disabled={isSaving || !(currentImage?.polishedText || currentImage?.text)}
-                        className="w-full py-6 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm gap-2 shadow-md disabled:opacity-50">
+                        className="w-full py-6 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm gap-2 shadow-md disabled:opacity-50"
+                        style={{
+                            fontFamily: "\"Noto Serif SC\", serif"
+                        }}>
                         {isSaving ? <>
                             <Loader2 className="w-4 h-4 animate-spin" />保存中...
-                                            </> : <>
+                                                                        </> : <>
                             <Download className="w-4 h-4" />保存到相册
-                                            </>}
+                                                                        </>}
                     </Button>
                     {!displayText && !isTranscribing && !isPolishing && <div className="text-center py-4">
                         <p className="text-sm text-muted-foreground">点击麦克风图标，为这张照片录制一段话</p>
