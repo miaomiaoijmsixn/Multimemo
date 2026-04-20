@@ -1,1096 +1,1149 @@
 "use client";
-
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
+
 import {
-  Mic,
-  MicOff,
-  Upload,
-  Download,
-  ImagePlus,
-  Loader2,
-  X,
-  ChevronLeft,
-  ChevronRight,
-  Sparkles,
-  GripVertical,
-  Pencil,
+    Mic,
+    MicOff,
+    Upload,
+    Download,
+    ImagePlus,
+    Loader2,
+    X,
+    ChevronLeft,
+    ChevronRight,
+    Sparkles,
+    GripVertical,
+    Pencil,
 } from "lucide-react";
 
-/* ──────────────── Types ──────────────── */
-
 interface ImageItem {
-  id: string;
-  url: string;
-  file: File;
-  text: string;
-  polishedText: string;
-  audioBlob: Blob | null;
-  textOffsetX: number; // -1 to 1, relative offset from default position
-  textOffsetY: number; // -1 to 1
+    id: string;
+    url: string;
+    file: File;
+    text: string;
+    polishedText: string;
+    audioBlob: Blob | null;
+    textOffsetX: number;
+    textOffsetY: number;
 }
 
 type TextStyle = "cute" | "funny" | "light" | "literary";
 type FontStyle = "literary" | "cute" | "classic" | "modern";
 
 interface FontConfig {
-  name: string;
-  canvasFont: string;
-  cssClass: string;
-  textColor: string;
-  shadowColor: string;
-  shadowBlur: number;
+    name: string;
+    canvasFont: string;
+    cssClass: string;
+    textColor: string;
+    shadowColor: string;
+    shadowBlur: number;
 }
 
-/* ──────────────── Text Style Definitions ──────────────── */
-
-const TEXT_STYLES: { key: TextStyle; name: string }[] = [
-  { key: "light", name: "淡淡的" },
-  { key: "cute", name: "萌萌哒" },
-  { key: "funny", name: "搞笑女" },
-  { key: "literary", name: "文艺b" },
-];
-
-/* ──────────────── Font Style Definitions ──────────────── */
+const TEXT_STYLES: {
+    key: TextStyle;
+    name: string;
+}[] = [{
+    key: "light",
+    name: "淡淡的"
+}, {
+    key: "cute",
+    name: "萌萌哒"
+}, {
+    key: "funny",
+    name: "搞笑女"
+}, {
+    key: "literary",
+    name: "文艺b"
+}];
 
 const FONT_CONFIGS: Record<FontStyle, FontConfig> = {
-  literary: {
-    name: "文艺",
-    canvasFont: "ZiZhiQuXiMaiXiHuanTi",
-    cssClass: "font-[var(--font-literary)]",
-    textColor: "#F5F0E8",
-    shadowColor: "rgba(40,30,20,0.55)",
-    shadowBlur: 12,
-  },
-  cute: {
-    name: "可爱",
-    canvasFont: "JinNianYeYaoJiaYouYa",
-    cssClass: "font-[var(--font-cute)]",
-    textColor: "#FFFFFF",
-    shadowColor: "rgba(0,0,0,0.6)",
-    shadowBlur: 16,
-  },
-  classic: {
-    name: "古典",
-    canvasFont: "Noto Serif SC",
-    cssClass: "font-[var(--font-classic)]",
-    textColor: "#F0EBE3",
-    shadowColor: "rgba(50,40,35,0.55)",
-    shadowBlur: 14,
-  },
-  modern: {
-    name: "现代",
-    canvasFont: "Noto Sans SC",
-    cssClass: "font-[var(--font-modern)]",
-    textColor: "#FFFFFF",
-    shadowColor: "rgba(0,0,0,0.5)",
-    shadowBlur: 10,
-  },
+    literary: {
+        name: "文艺",
+        canvasFont: "ZiZhiQuXiMaiXiHuanTi",
+        cssClass: "font-[var(--font-literary)]",
+        textColor: "#F5F0E8",
+        shadowColor: "rgba(40,30,20,0.55)",
+        shadowBlur: 12
+    },
+
+    cute: {
+        name: "可爱",
+        canvasFont: "JinNianYeYaoJiaYouYa",
+        cssClass: "font-[var(--font-cute)]",
+        textColor: "#FFFFFF",
+        shadowColor: "rgba(0,0,0,0.6)",
+        shadowBlur: 16
+    },
+
+    classic: {
+        name: "古典",
+        canvasFont: "Noto Serif SC",
+        cssClass: "font-[var(--font-classic)]",
+        textColor: "#F0EBE3",
+        shadowColor: "rgba(50,40,35,0.55)",
+        shadowBlur: 14
+    },
+
+    modern: {
+        name: "现代",
+        canvasFont: "Noto Sans SC",
+        cssClass: "font-[var(--font-modern)]",
+        textColor: "#FFFFFF",
+        shadowColor: "rgba(0,0,0,0.5)",
+        shadowBlur: 10
+    }
 };
 
 const FONT_SIZE = 50;
 const LINE_HEIGHT = 1.55;
 const TEXT_PADDING = 40;
-
 const FONT_KEYS: FontStyle[] = ["literary", "cute", "classic", "modern"];
 
-/* ──────────────── Helpers ──────────────── */
-
 function generateId(): string {
-  return `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    return `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
 function blobToBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+    });
 }
 
 async function convertToWav(audioBlob: Blob): Promise<Blob> {
-  try {
-    const arrayBuffer = await audioBlob.arrayBuffer();
-    const audioContext = new AudioContext();
-    let audioBuffer: AudioBuffer;
     try {
-      audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
-    } catch (decodeErr) {
-      await audioContext.close();
-      throw new Error("音频解码失败，请尝试重新录音");
+        const arrayBuffer = await audioBlob.arrayBuffer();
+        const audioContext = new AudioContext();
+        let audioBuffer: AudioBuffer;
+
+        try {
+            audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+        } catch (decodeErr) {
+            await audioContext.close();
+            throw new Error("音频解码失败，请尝试重新录音");
+        }
+
+        const sampleRate = audioBuffer.sampleRate;
+        const length = audioBuffer.length;
+        const channelData = audioBuffer.getChannelData(0);
+        const dataLength = length * 2;
+        const wavBuffer = new ArrayBuffer(44 + dataLength);
+        const view = new DataView(wavBuffer);
+
+        const writeString = (offset: number, str: string) => {
+            for (let i = 0; i < str.length; i++) {
+                view.setUint8(offset + i, str.charCodeAt(i));
+            }
+        };
+
+        writeString(0, "RIFF");
+        view.setUint32(4, 36 + dataLength, true);
+        writeString(8, "WAVE");
+        writeString(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeString(36, "data");
+        view.setUint32(40, dataLength, true);
+        let offset = 44;
+
+        for (let i = 0; i < length; i++) {
+            const sample = Math.max(-1, Math.min(1, channelData[i]));
+            view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+            offset += 2;
+        }
+
+        await audioContext.close();
+
+        return new Blob([wavBuffer], {
+            type: "audio/wav"
+        });
+    } catch (err) {
+        console.error("WAV conversion error:", err);
+        throw new Error("音频格式转换失败，请重新录音");
     }
-
-    const sampleRate = audioBuffer.sampleRate;
-    const length = audioBuffer.length;
-    const channelData = audioBuffer.getChannelData(0);
-
-    const dataLength = length * 2;
-    const wavBuffer = new ArrayBuffer(44 + dataLength);
-    const view = new DataView(wavBuffer);
-
-    const writeString = (offset: number, str: string) => {
-      for (let i = 0; i < str.length; i++) {
-        view.setUint8(offset + i, str.charCodeAt(i));
-      }
-    };
-
-    writeString(0, "RIFF");
-    view.setUint32(4, 36 + dataLength, true);
-    writeString(8, "WAVE");
-    writeString(12, "fmt ");
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);
-    view.setUint16(22, 1, true);
-    view.setUint32(24, sampleRate, true);
-    view.setUint32(28, sampleRate * 2, true);
-    view.setUint16(32, 2, true);
-    view.setUint16(34, 16, true);
-    writeString(36, "data");
-    view.setUint32(40, dataLength, true);
-
-    let offset = 44;
-    for (let i = 0; i < length; i++) {
-      const sample = Math.max(-1, Math.min(1, channelData[i]));
-      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
-      offset += 2;
-    }
-
-    await audioContext.close();
-    return new Blob([wavBuffer], { type: "audio/wav" });
-  } catch (err) {
-    console.error("WAV conversion error:", err);
-    throw new Error("音频格式转换失败，请重新录音");
-  }
 }
 
-function wrapText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number
-): string[] {
-  const paragraphs = text.split("\n");
-  const lines: string[] = [];
-  for (const para of paragraphs) {
-    if (para === "") {
-      lines.push("");
-      continue;
-    }
-    let currentLine = "";
-    for (const char of para) {
-      const testLine = currentLine + char;
-      const metrics = ctx.measureText(testLine);
-      if (metrics.width > maxWidth && currentLine !== "") {
-        lines.push(currentLine);
-        currentLine = char;
-      } else {
-        currentLine = testLine;
-      }
-    }
-    if (currentLine) lines.push(currentLine);
-  }
-  return lines;
-}
+function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+    const paragraphs = text.split("\n");
+    const lines: string[] = [];
 
-/* ──────────────── Main Component ──────────────── */
+    for (const para of paragraphs) {
+        if (para === "") {
+            lines.push("");
+            continue;
+        }
+
+        let currentLine = "";
+
+        for (const char of para) {
+            const testLine = currentLine + char;
+            const metrics = ctx.measureText(testLine);
+
+            if (metrics.width > maxWidth && currentLine !== "") {
+                lines.push(currentLine);
+                currentLine = char;
+            } else {
+                currentLine = testLine;
+            }
+        }
+
+        if (currentLine)
+            lines.push(currentLine);
+    }
+
+    return lines;
+}
 
 export default function PlogApp() {
-  const [images, setImages] = useState<ImageItem[]>([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [textStyle, setTextStyle] = useState<TextStyle>("light"); // default to 淡淡的
-  const [fontStyle, setFontStyle] = useState<FontStyle>("literary");
-  const [fontSize, setFontSize] = useState(FONT_SIZE); // user-adjustable font size
-  const [isRecording, setIsRecording] = useState(false);
-  const [isTranscribing, setIsTranscribing] = useState(false);
-  const [isPolishing, setIsPolishing] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [rawText, setRawText] = useState("");
-  const [streamingText, setStreamingText] = useState("");
-  const [showUploadHint, setShowUploadHint] = useState(true);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [isEditing, setIsEditing] = useState(false);
-  const [editText, setEditText] = useState("");
+    const [images, setImages] = useState<ImageItem[]>([]);
+    const [currentIndex, setCurrentIndex] = useState(0);
+    const [textStyle, setTextStyle] = useState<TextStyle>("light");
+    const [fontStyle, setFontStyle] = useState<FontStyle>("literary");
+    const [fontSize, setFontSize] = useState(FONT_SIZE);
+    const [isRecording, setIsRecording] = useState(false);
+    const [isTranscribing, setIsTranscribing] = useState(false);
+    const [isPolishing, setIsPolishing] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const [rawText, setRawText] = useState("");
+    const [streamingText, setStreamingText] = useState("");
+    const [showUploadHint, setShowUploadHint] = useState(true);
+    const [errorMessage, setErrorMessage] = useState("");
+    const [isEditing, setIsEditing] = useState(false);
+    const [editText, setEditText] = useState("");
+    const [isDragging, setIsDragging] = useState(false);
 
-  // Text dragging state
-  const [isDragging, setIsDragging] = useState(false);
-  const dragStartRef = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 });
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const previewImageRef = useRef<HTMLImageElement | null>(null);
-
-  const currentImage = images[currentIndex] || null;
-
-  /* ──── Handle uploaded files from homepage (read from IndexedDB) ──── */
-  const searchParams = useSearchParams();
-  useEffect(() => {
-    if (searchParams.get("upload") === "1") {
-      // Read uploaded image data URLs from IndexedDB
-      (async () => {
-        try {
-          const { loadUploadUrls, clearUploadUrls } = await import("@/lib/upload-store");
-          const urls = await loadUploadUrls();
-          if (urls && urls.length > 0) {
-            const newImages: ImageItem[] = urls.map((dataUrl: string) => ({
-              id: generateId(),
-              url: dataUrl,
-              file: new File([], "upload.jpg", { type: "image/jpeg" }),
-              text: "",
-              polishedText: "",
-              audioBlob: null,
-              textOffsetX: 0,
-              textOffsetY: 0,
-            }));
-            setImages(newImages);
-            setCurrentIndex(0);
-            setShowUploadHint(false);
-            // Clean up IndexedDB
-            await clearUploadUrls();
-          }
-        } catch {
-          // If IndexedDB read fails, fall through silently
-        }
-      })();
-      // Clean URL
-      window.history.replaceState({}, "", "/create");
-    }
-  }, [searchParams]);
-
-  /* ──── Load image for canvas ──── */
-  useEffect(() => {
-    if (currentImage) {
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      img.src = currentImage.url;
-      img.onload = () => {
-        previewImageRef.current = img;
-        document.fonts.ready.then(() => {
-          renderCanvas();
-        });
-      };
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentImage?.url, currentImage?.polishedText, currentImage?.text, fontStyle, fontSize, currentImage?.textOffsetX, currentImage?.textOffsetY]);
-
-  /* ──── Canvas rendering ──── */
-  const renderCanvas = useCallback(() => {
-    const canvas = canvasRef.current;
-    const img = previewImageRef.current;
-    if (!canvas || !img) return;
-
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const maxDim = 1200;
-    const scale = Math.min(maxDim / img.naturalWidth, maxDim / img.naturalHeight, 1);
-    const w = Math.round(img.naturalWidth * scale);
-    const h = Math.round(img.naturalHeight * scale);
-    canvas.width = w;
-    canvas.height = h;
-
-    ctx.drawImage(img, 0, 0, w, h);
-
-    // Show polishedText if available, otherwise show rawText
-    const text = currentImage?.polishedText || currentImage?.text || "";
-    if (!text.trim()) return;
-
-    const fontConfig = FONT_CONFIGS[fontStyle];
-    const userFontSize = fontSize; // from state, user-adjustable
-    const scaledFontSize = Math.round(userFontSize * scale);
-    const lineHeightPx = scaledFontSize * LINE_HEIGHT;
-    const padding = Math.round(TEXT_PADDING * scale);
-    const maxWidth = w - padding * 2;
-
-    ctx.font = `${scaledFontSize}px "${fontConfig.canvasFont}", sans-serif`;
-    const lines = wrapText(ctx, text, maxWidth);
-    const textBlockHeight = lines.length * lineHeightPx;
-
-    // Default center position, then apply offset
-    const defaultY = (h - textBlockHeight) / 2;
-    const offsetX = (currentImage?.textOffsetX || 0) * (w * 0.3);
-    const offsetY = (currentImage?.textOffsetY || 0) * (h * 0.3);
-    const textStartY = defaultY + offsetY;
-
-    ctx.fillStyle = fontConfig.textColor;
-    ctx.font = `${scaledFontSize}px "${fontConfig.canvasFont}", sans-serif`;
-    ctx.textBaseline = "top";
-    ctx.shadowColor = fontConfig.shadowColor;
-    ctx.shadowBlur = fontConfig.shadowBlur * scale;
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = Math.round(2 * scale);
-
-    lines.forEach((line, i) => {
-      // Center each line horizontally, then apply offset
-      const lineWidth = ctx.measureText(line).width;
-      const centeredX = (w - lineWidth) / 2 + offsetX;
-      const x = Math.max(0, Math.min(w - lineWidth, centeredX));
-      const y = textStartY + i * lineHeightPx;
-      ctx.fillText(line, x, y);
+    const dragStartRef = useRef({
+        x: 0,
+        y: 0,
+        offsetX: 0,
+        offsetY: 0
     });
 
-    ctx.shadowColor = "transparent";
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetX = 0;
-    ctx.shadowOffsetY = 0;
-  }, [currentImage, fontStyle, fontSize]);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+    const audioChunksRef = useRef<Blob[]>([]);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const previewImageRef = useRef<HTMLImageElement | null>(null);
+    const currentImage = images[currentIndex] || null;
+    const searchParams = useSearchParams();
 
-  /* ──── Text Dragging ──── */
-  const handlePointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
-    const hasText = currentImage?.polishedText || currentImage?.text;
-    if (!hasText) return;
-    setIsDragging(true);
-    const rect = canvasRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    dragStartRef.current = {
-      x: e.clientX,
-      y: e.clientY,
-      offsetX: currentImage.textOffsetX || 0,
-      offsetY: currentImage.textOffsetY || 0,
-    };
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  }, [currentImage]);
+    useEffect(() => {
+        if (searchParams.get("upload") === "1") {
+            (async () => {
+                try {
+                    const {
+                        loadUploadUrls,
+                        clearUploadUrls
+                    } = await import("@/lib/upload-store");
 
-  const handlePointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!isDragging || !currentImage) return;
-    const rect = canvasRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    // dx/dy: how far the pointer moved as fraction of canvas display size
-    // Multiply by 3 to allow full-range dragging across the image
-    const dx = (e.clientX - dragStartRef.current.x) / rect.width;
-    const dy = (e.clientY - dragStartRef.current.y) / rect.height;
-    const newOffsetX = Math.max(-1, Math.min(1, dragStartRef.current.offsetX + dx * 3));
-    const newOffsetY = Math.max(-1, Math.min(1, dragStartRef.current.offsetY + dy * 3));
+                    const urls = await loadUploadUrls();
 
-    setImages((prev) => {
-      const updated = [...prev];
-      if (updated[currentIndex]) {
-        updated[currentIndex] = {
-          ...updated[currentIndex],
-          textOffsetX: newOffsetX,
-          textOffsetY: newOffsetY,
+                    if (urls && urls.length > 0) {
+                        const newImages: ImageItem[] = urls.map((dataUrl: string) => ({
+                            id: generateId(),
+                            url: dataUrl,
+
+                            file: new File([], "upload.jpg", {
+                                type: "image/jpeg"
+                            }),
+
+                            text: "",
+                            polishedText: "",
+                            audioBlob: null,
+                            textOffsetX: 0,
+                            textOffsetY: 0
+                        }));
+
+                        setImages(newImages);
+                        setCurrentIndex(0);
+                        setShowUploadHint(false);
+                        await clearUploadUrls();
+                    }
+                } catch {}
+            })();
+
+            window.history.replaceState({}, "", "/create");
+        }
+    }, [searchParams]);
+
+    useEffect(() => {
+        if (currentImage) {
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.src = currentImage.url;
+
+            img.onload = () => {
+                previewImageRef.current = img;
+
+                document.fonts.ready.then(() => {
+                    renderCanvas();
+                });
+            };
+        }
+    }, [
+        currentImage?.url,
+        currentImage?.polishedText,
+        currentImage?.text,
+        fontStyle,
+        fontSize,
+        currentImage?.textOffsetX,
+        currentImage?.textOffsetY
+    ]);
+
+    const renderCanvas = useCallback(() => {
+        const canvas = canvasRef.current;
+        const img = previewImageRef.current;
+
+        if (!canvas || !img)
+            return;
+
+        const ctx = canvas.getContext("2d");
+
+        if (!ctx)
+            return;
+
+        const maxDim = 1200;
+        const scale = Math.min(maxDim / img.naturalWidth, maxDim / img.naturalHeight, 1);
+        const w = Math.round(img.naturalWidth * scale);
+        const h = Math.round(img.naturalHeight * scale);
+        canvas.width = w;
+        canvas.height = h;
+        ctx.drawImage(img, 0, 0, w, h);
+        const text = currentImage?.polishedText || currentImage?.text || "";
+
+        if (!text.trim())
+            return;
+
+        const fontConfig = FONT_CONFIGS[fontStyle];
+        const userFontSize = fontSize;
+        const scaledFontSize = Math.round(userFontSize * scale);
+        const lineHeightPx = scaledFontSize * LINE_HEIGHT;
+        const padding = Math.round(TEXT_PADDING * scale);
+        const maxWidth = w - padding * 2;
+        ctx.font = `${scaledFontSize}px "${fontConfig.canvasFont}", sans-serif`;
+        const lines = wrapText(ctx, text, maxWidth);
+        const textBlockHeight = lines.length * lineHeightPx;
+        const defaultY = (h - textBlockHeight) / 2;
+        const offsetX = (currentImage?.textOffsetX || 0) * (w * 0.3);
+        const offsetY = (currentImage?.textOffsetY || 0) * (h * 0.3);
+        const textStartY = defaultY + offsetY;
+        ctx.fillStyle = fontConfig.textColor;
+        ctx.font = `${scaledFontSize}px "${fontConfig.canvasFont}", sans-serif`;
+        ctx.textBaseline = "top";
+        ctx.shadowColor = fontConfig.shadowColor;
+        ctx.shadowBlur = fontConfig.shadowBlur * scale;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = Math.round(2 * scale);
+
+        lines.forEach((line, i) => {
+            const lineWidth = ctx.measureText(line).width;
+            const centeredX = (w - lineWidth) / 2 + offsetX;
+            const x = Math.max(0, Math.min(w - lineWidth, centeredX));
+            const y = textStartY + i * lineHeightPx;
+            ctx.fillText(line, x, y);
+        });
+
+        ctx.shadowColor = "transparent";
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+    }, [currentImage, fontStyle, fontSize]);
+
+    const handlePointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+        const hasText = currentImage?.polishedText || currentImage?.text;
+
+        if (!hasText)
+            return;
+
+        setIsDragging(true);
+        const rect = canvasRef.current?.getBoundingClientRect();
+
+        if (!rect)
+            return;
+
+        dragStartRef.current = {
+            x: e.clientX,
+            y: e.clientY,
+            offsetX: currentImage.textOffsetX || 0,
+            offsetY: currentImage.textOffsetY || 0
         };
-      }
-      return updated;
-    });
-  }, [isDragging, currentImage, currentIndex]);
 
-  const handlePointerUp = useCallback(() => {
-    setIsDragging(false);
-  }, []);
+        (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    }, [currentImage]);
 
-  /* ──── Double-click on canvas to edit text ──── */
-  const handleCanvasDoubleClick = useCallback(() => {
-    const displayText = currentImage?.polishedText || currentImage?.text || "";
-    if (!displayText.trim()) return;
-    setEditText(displayText);
-    setIsEditing(true);
-  }, [currentImage]);
+    const handlePointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+        if (!isDragging || !currentImage)
+            return;
 
-  /* ──── Image Upload ──── */
-  const handleFileChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const files = e.target.files;
-      if (!files) return;
+        const rect = canvasRef.current?.getBoundingClientRect();
 
-      const newImages: ImageItem[] = [];
-      Array.from(files).forEach((file) => {
-        if (file.type.startsWith("image/")) {
-          newImages.push({
-            id: generateId(),
-            url: URL.createObjectURL(file),
-            file,
-            text: "",
-            polishedText: "",
-            audioBlob: null,
-            textOffsetX: 0,
-            textOffsetY: 0,
-          });
-        }
-      });
+        if (!rect)
+            return;
 
-      if (newImages.length > 0) {
-        setImages((prev) => [...prev, ...newImages]);
-        setCurrentIndex((prev) => (prev === 0 && images.length === 0 ? 0 : prev));
-        setShowUploadHint(false);
-        if (images.length === 0) {
-          setCurrentIndex(0);
-        }
-      }
+        const dx = (e.clientX - dragStartRef.current.x) / rect.width;
+        const dy = (e.clientY - dragStartRef.current.y) / rect.height;
+        const newOffsetX = Math.max(-1, Math.min(1, dragStartRef.current.offsetX + dx * 3));
+        const newOffsetY = Math.max(-1, Math.min(1, dragStartRef.current.offsetY + dy * 3));
 
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-    },
-    [images.length]
-  );
+        setImages(prev => {
+            const updated = [...prev];
 
-  /* ──── Remove Image ──── */
-  const handleRemoveImage = useCallback(
-    (index: number) => {
-      setImages((prev) => {
-        const item = prev[index];
-        if (item) URL.revokeObjectURL(item.url);
-        return prev.filter((_, i) => i !== index);
-      });
-      setCurrentIndex((prev) => {
-        if (images.length <= 1) return 0;
-        return Math.min(prev, images.length - 2);
-      });
-      if (images.length <= 1) {
-        setShowUploadHint(true);
-      }
-    },
-    [images.length]
-  );
-
-  /* ──── Navigate Images ──── */
-  const goToPrev = useCallback(() => {
-    setCurrentIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1));
-  }, [images.length]);
-
-  const goToNext = useCallback(() => {
-    setCurrentIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0));
-  }, [images.length]);
-
-  /* ──── Recording ──── */
-  const startRecording = useCallback(async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream, {
-        mimeType: MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-          ? "audio/webm;codecs=opus"
-          : "audio/webm",
-      });
-      audioChunksRef.current = [];
-
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) {
-          audioChunksRef.current.push(e.data);
-        }
-      };
-
-      mediaRecorder.onstop = async () => {
-        stream.getTracks().forEach((track) => track.stop());
-        const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
-
-        setImages((prev) => {
-          const updated = [...prev];
-          if (updated[currentIndex]) {
-            updated[currentIndex] = { ...updated[currentIndex], audioBlob };
-          }
-          return updated;
-        });
-
-        await transcribeAudio(audioBlob);
-      };
-
-      mediaRecorderRef.current = mediaRecorder;
-      mediaRecorder.start();
-      setIsRecording(true);
-    } catch (err) {
-      console.error("Failed to start recording:", err);
-      setErrorMessage("无法访问麦克风，请检查权限设置");
-    }
-  }, [currentIndex]);
-
-  const stopRecording = useCallback(() => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
-    }
-  }, [isRecording]);
-
-  /* ──── Polish Text (SSE streaming) ──── */
-  const polishText = useCallback(
-    async (text: string, style: TextStyle) => {
-      setIsPolishing(true);
-      setStreamingText("");
-
-      try {
-        const res = await fetch("/api/polish", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, style }),
-        });
-
-        if (!res.ok) {
-          const err = await res.json();
-          throw new Error(err.error || "润色失败");
-        }
-
-        const reader = res.body?.getReader();
-        if (!reader) throw new Error("无法读取响应流");
-
-        const decoder = new TextDecoder();
-        let accumulated = "";
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-
-          const chunk = decoder.decode(value, { stream: true });
-          const lines = chunk.split("\n");
-
-          for (const line of lines) {
-            if (line.startsWith("data: ")) {
-              const data = line.slice(6);
-              if (data === "[DONE]") continue;
-              try {
-                const parsed = JSON.parse(data);
-                if (parsed.error) throw new Error(parsed.error);
-                if (parsed.text) {
-                  accumulated += parsed.text;
-                  setStreamingText(accumulated);
-                }
-              } catch {
-                // Skip malformed JSON
-              }
+            if (updated[currentIndex]) {
+                updated[currentIndex] = {
+                    ...updated[currentIndex],
+                    textOffsetX: newOffsetX,
+                    textOffsetY: newOffsetY
+                };
             }
-          }
-        }
 
-        const finalText = accumulated.trim();
-
-        setImages((prev) => {
-          const updated = [...prev];
-          if (updated[currentIndex]) {
-            updated[currentIndex] = { ...updated[currentIndex], polishedText: finalText };
-          }
-          return updated;
+            return updated;
         });
-      } catch (err) {
-        console.error("Polish error:", err);
-        setErrorMessage(err instanceof Error ? err.message : "润色失败，请重试");
-      } finally {
-        setIsPolishing(false);
-      }
-    },
-    [currentIndex]
-  );
+    }, [isDragging, currentImage, currentIndex]);
 
-  /* ──── Transcribe Audio ──── */
-  const transcribeAudio = useCallback(
-    async (blob: Blob) => {
-      setIsTranscribing(true);
-      setRawText("");
+    const handlePointerUp = useCallback(() => {
+        setIsDragging(false);
+    }, []);
 
-      try {
-        const wavBlob = await convertToWav(blob);
-        const base64 = await blobToBase64(wavBlob);
+    const handleCanvasDoubleClick = useCallback(() => {
+        const displayText = currentImage?.polishedText || currentImage?.text || "";
 
-        const res = await fetch("/api/transcribe", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ audioBase64: base64 }),
-        });
+        if (!displayText.trim())
+            return;
 
-        if (!res.ok) {
-          const err = await res.json();
-          throw new Error(err.error || "语音识别失败");
-        }
+        setEditText(displayText);
+        setIsEditing(true);
+    }, [currentImage]);
 
-        const data = await res.json();
-        const transcribed = data.text || "";
-        setRawText(transcribed);
+    const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = e.target.files;
 
-        setImages((prev) => {
-          const updated = [...prev];
-          if (updated[currentIndex]) {
-            updated[currentIndex] = { ...updated[currentIndex], text: transcribed };
-          }
-          return updated;
+        if (!files)
+            return;
+
+        const newImages: ImageItem[] = [];
+
+        Array.from(files).forEach(file => {
+            if (file.type.startsWith("image/")) {
+                newImages.push({
+                    id: generateId(),
+                    url: URL.createObjectURL(file),
+                    file,
+                    text: "",
+                    polishedText: "",
+                    audioBlob: null,
+                    textOffsetX: 0,
+                    textOffsetY: 0
+                });
+            }
         });
 
-        // Auto-polish with default "淡淡的" style after transcription
-        if (transcribed.trim()) {
-          setTextStyle("light");
-          await polishText(transcribed, "light");
+        if (newImages.length > 0) {
+            setImages(prev => [...prev, ...newImages]);
+            setCurrentIndex(prev => prev === 0 && images.length === 0 ? 0 : prev);
+            setShowUploadHint(false);
+
+            if (images.length === 0) {
+                setCurrentIndex(0);
+            }
         }
-      } catch (err) {
-        console.error("Transcription error:", err);
-        setErrorMessage(err instanceof Error ? err.message : "语音识别失败，请重试");
-      } finally {
-        setIsTranscribing(false);
-      }
-    },
-    [currentIndex, polishText]
-  );
 
-  /* ──── Polish Text with LLM (Streaming) ──── */
-  /* ──── Handle text style change ──── */
-  const handleTextStyleChange = useCallback(
-    (style: TextStyle) => {
-      setTextStyle(style);
-      // Polish from the raw text (original transcription), not from current polishedText
-      const rawSource = currentImage?.text?.trim();
-      if (rawSource) {
-        polishText(rawSource, style);
-      }
-    },
-    [currentImage?.text, polishText]
-  );
-
-  /* ──── Handle text editing ──── */
-  const handleStartEdit = useCallback(() => {
-    const text = currentImage?.polishedText || currentImage?.text || "";
-    if (!text) return;
-    setEditText(text);
-    setIsEditing(true);
-  }, [currentImage?.polishedText, currentImage?.text]);
-
-  const handleFinishEdit = useCallback(() => {
-    setIsEditing(false);
-    const trimmed = editText.trim();
-    const currentPolished = currentImage?.polishedText || "";
-    if (trimmed && trimmed !== currentPolished) {
-      setImages((prev) => {
-        const updated = [...prev];
-        if (updated[currentIndex]) {
-          updated[currentIndex] = { ...updated[currentIndex], polishedText: trimmed };
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
         }
-        return updated;
-      });
-    }
-  }, [editText, currentImage?.polishedText, currentIndex]);
+    }, [images.length]);
 
-  /* ──── Save / Download ──── */
-  const handleSave = useCallback(async () => {
-    const canvas = canvasRef.current;
-    if (!canvas || !currentImage) return;
+    const handleRemoveImage = useCallback((index: number) => {
+        setImages(prev => {
+            const item = prev[index];
 
-    setIsSaving(true);
+            if (item)
+                URL.revokeObjectURL(item.url);
 
-    try {
-      await document.fonts.ready;
-      renderCanvas();
+            return prev.filter((_, i) => i !== index);
+        });
 
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/png", 1.0)
-      );
+        setCurrentIndex(prev => {
+            if (images.length <= 1)
+                return 0;
 
-      if (!blob) throw new Error("生成图片失败");
+            return Math.min(prev, images.length - 2);
+        });
 
-      const imageBase64 = await blobToBase64(blob);
+        if (images.length <= 1) {
+            setShowUploadHint(true);
+        }
+    }, [images.length]);
 
-      let audioBase64: string | null = null;
-      if (currentImage.audioBlob) {
-        const wavBlob = await convertToWav(currentImage.audioBlob);
-        audioBase64 = await blobToBase64(wavBlob);
-      }
+    const goToPrev = useCallback(() => {
+        setCurrentIndex(prev => prev > 0 ? prev - 1 : images.length - 1);
+    }, [images.length]);
 
-      // Generate emotion tag
-      let emotion = "";
-      if (currentImage.polishedText) {
+    const goToNext = useCallback(() => {
+        setCurrentIndex(prev => prev < images.length - 1 ? prev + 1 : 0);
+    }, [images.length]);
+
+    const startRecording = useCallback(async () => {
         try {
-          const emotionRes = await fetch("/api/emotion", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text: currentImage.polishedText }),
-          });
-          if (emotionRes.ok) {
-            const emotionData = await emotionRes.json();
-            emotion = emotionData.emotion || "";
-          }
-        } catch {
-          // fallback: no emotion
+            const stream = await navigator.mediaDevices.getUserMedia({
+                audio: true
+            });
+
+            const mediaRecorder = new MediaRecorder(stream, {
+                mimeType: MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm"
+            });
+
+            audioChunksRef.current = [];
+
+            mediaRecorder.ondataavailable = e => {
+                if (e.data.size > 0) {
+                    audioChunksRef.current.push(e.data);
+                }
+            };
+
+            mediaRecorder.onstop = async () => {
+                stream.getTracks().forEach(track => track.stop());
+
+                const audioBlob = new Blob(audioChunksRef.current, {
+                    type: "audio/webm"
+                });
+
+                setImages(prev => {
+                    const updated = [...prev];
+
+                    if (updated[currentIndex]) {
+                        updated[currentIndex] = {
+                            ...updated[currentIndex],
+                            audioBlob
+                        };
+                    }
+
+                    return updated;
+                });
+
+                await transcribeAudio(audioBlob);
+            };
+
+            mediaRecorderRef.current = mediaRecorder;
+            mediaRecorder.start();
+            setIsRecording(true);
+        } catch (err) {
+            console.error("Failed to start recording:", err);
+            setErrorMessage("无法访问麦克风，请检查权限设置");
         }
-      }
+    }, [currentIndex]);
 
-      const res = await fetch("/api/save-plog", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          imageBase64,
-          audioBase64,
-          rawText: currentImage.text,
-          polishedText: currentImage.polishedText,
-          style: textStyle,
-          fontStyle,
-          emotion,
-        }),
-      });
-
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "保存失败");
-      }
-
-      const data = await res.json();
-
-      const downloadResponse = await fetch(data.downloadUrl);
-      const downloadBlob = await downloadResponse.blob();
-      const blobUrl = URL.createObjectURL(downloadBlob);
-      const link = document.createElement("a");
-      link.href = blobUrl;
-      link.download = `plog_${Date.now()}.png`;
-      link.click();
-      URL.revokeObjectURL(blobUrl);
-    } catch (err) {
-      console.error("Save error:", err);
-      try {
-        const dataUrl = canvasRef.current?.toDataURL("image/png");
-        if (dataUrl) {
-          const link = document.createElement("a");
-          link.href = dataUrl;
-          link.download = `plog_${Date.now()}.png`;
-          link.click();
+    const stopRecording = useCallback(() => {
+        if (mediaRecorderRef.current && isRecording) {
+            mediaRecorderRef.current.stop();
+            setIsRecording(false);
         }
-      } catch {
-        setErrorMessage("保存失败，请重试");
-      }
-    } finally {
-      setIsSaving(false);
-    }
-  }, [currentImage, renderCanvas, textStyle, fontStyle]);
+    }, [isRecording]);
 
-  /* ──── Display text (raw by default, polished after style click) ──── */
-  const displayText = isPolishing
-    ? streamingText
-    : currentImage?.polishedText || currentImage?.text || "";
+    const polishText = useCallback(async (text: string, style: TextStyle) => {
+        setIsPolishing(true);
+        setStreamingText("");
 
-  /* ──── Render ──── */
-  return (
-    <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-card/80 backdrop-blur-md border-b border-border/50 px-4 py-3">
-        <div className="max-w-2xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Link
-              href="/"
-              className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center hover:bg-primary/20 transition-morandi"
-              title="我的回忆"
-            >
-              <ChevronLeft className="w-4 h-4 text-foreground" />
-            </Link>
-            <h1 className="text-lg font-semibold text-foreground tracking-tight">
-              制作 Plog
-            </h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={handleFileChange}
-            />
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => fileInputRef.current?.click()}
-              className="text-muted-foreground hover:text-foreground gap-1.5"
-            >
-              <ImagePlus className="w-4 h-4" />
-              <span className="text-xs">添加</span>
-            </Button>
-          </div>
-        </div>
-      </header>
+        try {
+            const res = await fetch("/api/polish", {
+                method: "POST",
 
-      {/* Main Content */}
-      <main className="flex-1 flex flex-col max-w-2xl mx-auto w-full px-4 py-4 gap-4">
-        {/* Upload Area */}
-        {showUploadHint && (
-          <div
-            className="flex-1 flex flex-col items-center justify-center gap-6 py-20 cursor-pointer group"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <div className="w-24 h-24 rounded-3xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-morandi">
-              <Upload className="w-10 h-10 text-primary/60 group-hover:text-primary/80 transition-morandi" />
-            </div>
-            <div className="text-center">
-              <p className="text-foreground font-medium mb-1">从相册选择照片</p>
-              <p className="text-sm text-muted-foreground">支持多选，开始你的 Plog 之旅</p>
-            </div>
-          </div>
-        )}
+                headers: {
+                    "Content-Type": "application/json"
+                },
 
-        {/* Image Preview */}
-        {currentImage && (
-          <>
-            {/* Canvas Preview with drag & double-click support */}
-            <div className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden shadow-lg bg-muted/30">
-              <canvas
-                ref={canvasRef}
-                className={`w-full h-full object-contain ${(currentImage?.polishedText || currentImage?.text) ? "cursor-grab" : ""} ${isDragging ? "cursor-grabbing" : ""}`}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                onPointerCancel={handlePointerUp}
-                onDoubleClick={handleCanvasDoubleClick}
-              />
+                body: JSON.stringify({
+                    text,
+                    style
+                })
+            });
 
-              {/* Drag / double-click hint */}
-              {(currentImage?.polishedText || currentImage?.text) && !isDragging && !isPolishing && (
-                <div className="absolute top-3 left-1/2 -translate-x-1/2 flex items-center gap-1 px-2.5 py-1 rounded-full bg-card/80 backdrop-blur-sm text-xs text-muted-foreground">
-                  <GripVertical className="w-3 h-3" />
-                  拖拽移动 · 双击编辑
+            if (!res.ok) {
+                const err = await res.json();
+                throw new Error(err.error || "润色失败");
+            }
+
+            const reader = res.body?.getReader();
+
+            if (!reader)
+                throw new Error("无法读取响应流");
+
+            const decoder = new TextDecoder();
+            let accumulated = "";
+
+            while (true) {
+                const {
+                    done,
+                    value
+                } = await reader.read();
+
+                if (done)
+                    break;
+
+                const chunk = decoder.decode(value, {
+                    stream: true
+                });
+
+                const lines = chunk.split("\n");
+
+                for (const line of lines) {
+                    if (line.startsWith("data: ")) {
+                        const data = line.slice(6);
+
+                        if (data === "[DONE]")
+                            continue;
+
+                        try {
+                            const parsed = JSON.parse(data);
+
+                            if (parsed.error)
+                                throw new Error(parsed.error);
+
+                            if (parsed.text) {
+                                accumulated += parsed.text;
+                                setStreamingText(accumulated);
+                            }
+                        } catch {}
+                    }
+                }
+            }
+
+            const finalText = accumulated.trim();
+
+            setImages(prev => {
+                const updated = [...prev];
+
+                if (updated[currentIndex]) {
+                    updated[currentIndex] = {
+                        ...updated[currentIndex],
+                        polishedText: finalText
+                    };
+                }
+
+                return updated;
+            });
+        } catch (err) {
+            console.error("Polish error:", err);
+            setErrorMessage(err instanceof Error ? err.message : "润色失败，请重试");
+        } finally {
+            setIsPolishing(false);
+        }
+    }, [currentIndex]);
+
+    const transcribeAudio = useCallback(async (blob: Blob) => {
+        setIsTranscribing(true);
+        setRawText("");
+
+        try {
+            const wavBlob = await convertToWav(blob);
+            const base64 = await blobToBase64(wavBlob);
+
+            const res = await fetch("/api/transcribe", {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    audioBase64: base64
+                })
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                throw new Error(err.error || "语音识别失败");
+            }
+
+            const data = await res.json();
+            const transcribed = data.text || "";
+            setRawText(transcribed);
+
+            setImages(prev => {
+                const updated = [...prev];
+
+                if (updated[currentIndex]) {
+                    updated[currentIndex] = {
+                        ...updated[currentIndex],
+                        text: transcribed
+                    };
+                }
+
+                return updated;
+            });
+
+            if (transcribed.trim()) {
+                setTextStyle("light");
+                await polishText(transcribed, "light");
+            }
+        } catch (err) {
+            console.error("Transcription error:", err);
+            setErrorMessage(err instanceof Error ? err.message : "语音识别失败，请重试");
+        } finally {
+            setIsTranscribing(false);
+        }
+    }, [currentIndex, polishText]);
+
+    const handleTextStyleChange = useCallback((style: TextStyle) => {
+        setTextStyle(style);
+        const rawSource = currentImage?.text?.trim();
+
+        if (rawSource) {
+            polishText(rawSource, style);
+        }
+    }, [currentImage?.text, polishText]);
+
+    const handleStartEdit = useCallback(() => {
+        const text = currentImage?.polishedText || currentImage?.text || "";
+
+        if (!text)
+            return;
+
+        setEditText(text);
+        setIsEditing(true);
+    }, [currentImage?.polishedText, currentImage?.text]);
+
+    const handleFinishEdit = useCallback(() => {
+        setIsEditing(false);
+        const trimmed = editText.trim();
+        const currentPolished = currentImage?.polishedText || "";
+
+        if (trimmed && trimmed !== currentPolished) {
+            setImages(prev => {
+                const updated = [...prev];
+
+                if (updated[currentIndex]) {
+                    updated[currentIndex] = {
+                        ...updated[currentIndex],
+                        polishedText: trimmed
+                    };
+                }
+
+                return updated;
+            });
+        }
+    }, [editText, currentImage?.polishedText, currentIndex]);
+
+    const handleSave = useCallback(async () => {
+        const canvas = canvasRef.current;
+
+        if (!canvas || !currentImage)
+            return;
+
+        setIsSaving(true);
+
+        try {
+            await document.fonts.ready;
+            renderCanvas();
+            const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png", 1.0));
+
+            if (!blob)
+                throw new Error("生成图片失败");
+
+            const imageBase64 = await blobToBase64(blob);
+            let audioBase64: string | null = null;
+
+            if (currentImage.audioBlob) {
+                const wavBlob = await convertToWav(currentImage.audioBlob);
+                audioBase64 = await blobToBase64(wavBlob);
+            }
+
+            let emotion = "";
+
+            if (currentImage.polishedText) {
+                try {
+                    const emotionRes = await fetch("/api/emotion", {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify({
+                            text: currentImage.polishedText
+                        })
+                    });
+
+                    if (emotionRes.ok) {
+                        const emotionData = await emotionRes.json();
+                        emotion = emotionData.emotion || "";
+                    }
+                } catch {}
+            }
+
+            const res = await fetch("/api/save-plog", {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    imageBase64,
+                    audioBase64,
+                    rawText: currentImage.text,
+                    polishedText: currentImage.polishedText,
+                    style: textStyle,
+                    fontStyle,
+                    emotion
+                })
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                throw new Error(err.error || "保存失败");
+            }
+
+            const data = await res.json();
+            const downloadResponse = await fetch(data.downloadUrl);
+            const downloadBlob = await downloadResponse.blob();
+            const blobUrl = URL.createObjectURL(downloadBlob);
+            const link = document.createElement("a");
+            link.href = blobUrl;
+            link.download = `plog_${Date.now()}.png`;
+            link.click();
+            URL.revokeObjectURL(blobUrl);
+        } catch (err) {
+            console.error("Save error:", err);
+
+            try {
+                const dataUrl = canvasRef.current?.toDataURL("image/png");
+
+                if (dataUrl) {
+                    const link = document.createElement("a");
+                    link.href = dataUrl;
+                    link.download = `plog_${Date.now()}.png`;
+                    link.click();
+                }
+            } catch {
+                setErrorMessage("保存失败，请重试");
+            }
+        } finally {
+            setIsSaving(false);
+        }
+    }, [currentImage, renderCanvas, textStyle, fontStyle]);
+
+    const displayText = isPolishing ? streamingText : currentImage?.polishedText || currentImage?.text || "";
+
+    return (
+        <div className="min-h-screen bg-background flex flex-col">
+            {}
+            <header
+                className="sticky top-0 z-50 bg-card/80 backdrop-blur-md border-b border-border/50 px-4 py-3">
+                <div className="max-w-2xl mx-auto flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                        <Link
+                            href="/"
+                            className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center hover:bg-primary/20 transition-morandi"
+                            title="我的回忆">
+                            <ChevronLeft className="w-4 h-4 text-foreground" />
+                        </Link>
+                        <h1
+                            className="text-lg font-semibold text-foreground tracking-tight"
+                            style={{
+                                fontFamily: "\"Noto Serif SC\", serif",
+                                fontSize: "16px"
+                            }}>制作 Plog
+                                        </h1>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            className="hidden"
+                            onChange={handleFileChange} />
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="text-muted-foreground hover:text-foreground gap-1.5">
+                            <ImagePlus className="w-4 h-4" />
+                            <span
+                                className="text-xs"
+                                style={{
+                                    fontFamily: "\"Noto Serif SC\", serif"
+                                }}>添加</span>
+                        </Button>
+                    </div>
                 </div>
-              )}
-
-              {/* Navigation Arrows */}
-              {images.length > 1 && (
-                <>
-                  <button
-                    onClick={goToPrev}
-                    className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center shadow-sm hover:bg-card transition-morandi"
-                  >
-                    <ChevronLeft className="w-4 h-4 text-foreground" />
-                  </button>
-                  <button
-                    onClick={goToNext}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center shadow-sm hover:bg-card transition-morandi"
-                  >
-                    <ChevronRight className="w-4 h-4 text-foreground" />
-                  </button>
-                </>
-              )}
-
-              <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-card/80 backdrop-blur-sm text-xs text-muted-foreground">
-                {currentIndex + 1} / {images.length}
-              </div>
-
-              <button
-                onClick={() => handleRemoveImage(currentIndex)}
-                className="absolute top-3 left-3 w-7 h-7 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center shadow-sm hover:bg-destructive/20 transition-morandi"
-              >
-                <X className="w-3.5 h-3.5 text-foreground" />
-              </button>
-
-              {/* Record Button */}
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2">
-                <button
-                  onClick={isRecording ? stopRecording : startRecording}
-                  disabled={isTranscribing || isPolishing}
-                  className={`
+            </header>
+            {}
+            <main className="flex-1 flex flex-col max-w-2xl mx-auto w-full px-4 py-4 gap-4">
+                {}
+                {showUploadHint && <div
+                    className="flex-1 flex flex-col items-center justify-center gap-6 py-20 cursor-pointer group"
+                    onClick={() => fileInputRef.current?.click()}>
+                    <div
+                        className="w-24 h-24 rounded-3xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-morandi">
+                        <Upload
+                            className="w-10 h-10 text-primary/60 group-hover:text-primary/80 transition-morandi" />
+                    </div>
+                    <div className="text-center">
+                        <p className="text-foreground font-medium mb-1">从相册选择照片</p>
+                        <p className="text-sm text-muted-foreground">支持多选，开始你的 Plog 之旅</p>
+                    </div>
+                </div>}
+                {}
+                {currentImage && <>
+                    {}
+                    <div
+                        className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden shadow-lg bg-muted/30">
+                        <canvas
+                            ref={canvasRef}
+                            className={`w-full h-full object-contain ${currentImage?.polishedText || currentImage?.text ? "cursor-grab" : ""} ${isDragging ? "cursor-grabbing" : ""}`}
+                            onPointerDown={handlePointerDown}
+                            onPointerMove={handlePointerMove}
+                            onPointerUp={handlePointerUp}
+                            onPointerCancel={handlePointerUp}
+                            onDoubleClick={handleCanvasDoubleClick} />
+                        {}
+                        {(currentImage?.polishedText || currentImage?.text) && !isDragging && !isPolishing && <div
+                            className="absolute top-3 left-1/2 -translate-x-1/2 flex items-center gap-1 px-2.5 py-1 rounded-full bg-card/80 backdrop-blur-sm text-xs text-muted-foreground"
+                            style={{
+                                fontFamily: "\"Noto Serif SC\", serif"
+                            }}>
+                            <GripVertical className="w-3 h-3" />拖拽移动 · 双击编辑
+                                            </div>}
+                        {}
+                        {images.length > 1 && <>
+                            <button
+                                onClick={goToPrev}
+                                className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center shadow-sm hover:bg-card transition-morandi">
+                                <ChevronLeft className="w-4 h-4 text-foreground" />
+                            </button>
+                            <button
+                                onClick={goToNext}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center shadow-sm hover:bg-card transition-morandi">
+                                <ChevronRight className="w-4 h-4 text-foreground" />
+                            </button>
+                        </>}
+                        <div
+                            className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-card/80 backdrop-blur-sm text-xs text-muted-foreground"
+                            style={{
+                                fontFamily: "\"Noto Serif SC\", serif"
+                            }}>
+                            {currentIndex + 1}/ {images.length}
+                        </div>
+                        <button
+                            onClick={() => handleRemoveImage(currentIndex)}
+                            className="absolute top-3 left-3 w-7 h-7 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center shadow-sm hover:bg-destructive/20 transition-morandi">
+                            <X className="w-3.5 h-3.5 text-foreground" />
+                        </button>
+                        {}
+                        <div className="absolute bottom-4 left-1/2 -translate-x-1/2">
+                            <button
+                                onClick={isRecording ? stopRecording : startRecording}
+                                disabled={isTranscribing || isPolishing}
+                                className={`
                     w-14 h-14 rounded-full flex items-center justify-center shadow-lg
                     transition-morandi disabled:opacity-50 disabled:cursor-not-allowed
-                    ${
-                      isRecording
-                        ? "bg-destructive text-white animate-pulse-record"
-                        : "bg-primary text-primary-foreground hover:bg-primary/90"
-                    }
-                  `}
-                >
-                  {isRecording ? (
-                    <MicOff className="w-5 h-5" />
-                  ) : isTranscribing ? (
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                  ) : (
-                    <Mic className="w-5 h-5" />
-                  )}
-                </button>
-                {isRecording && (
-                  <p className="text-center text-xs text-white mt-2 drop-shadow-md">
-                    点击停止录音
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* Thumbnail Bar */}
-            {images.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-1 px-0.5">
-                {images.map((img, idx) => (
-                  <button
-                    key={img.id}
-                    onClick={() => setCurrentIndex(idx)}
-                    className={`
+                    ${isRecording ? "bg-destructive text-white animate-pulse-record" : "bg-primary text-primary-foreground hover:bg-primary/90"}
+                  `}>
+                                {isRecording ? <MicOff className="w-5 h-5" /> : isTranscribing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Mic className="w-5 h-5" />}
+                            </button>
+                            {isRecording && <p className="text-center text-xs text-white mt-2 drop-shadow-md">点击停止录音
+                                                  </p>}
+                        </div>
+                    </div>
+                    {}
+                    {images.length > 1 && <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-1 px-0.5">
+                        {images.map((img, idx) => <button
+                            key={img.id}
+                            onClick={() => setCurrentIndex(idx)}
+                            className={`
                       flex-shrink-0 w-14 h-14 rounded-xl overflow-hidden border-2 transition-morandi
                       ${idx === currentIndex ? "border-primary shadow-sm" : "border-transparent opacity-70 hover:opacity-100"}
-                    `}
-                  >
-                    <img src={img.url} alt={`缩略图 ${idx + 1}`} className="w-full h-full object-cover" />
-                  </button>
-                ))}
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex-shrink-0 w-14 h-14 rounded-xl border-2 border-dashed border-muted-foreground/30 flex items-center justify-center hover:border-primary/50 transition-morandi"
-                >
-                  <ImagePlus className="w-5 h-5 text-muted-foreground/50" />
-                </button>
-              </div>
-            )}
-
-            {/* Status Indicator */}
-            {(isTranscribing || isPolishing) && (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-accent/20 text-accent-foreground text-sm">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>{isTranscribing ? "正在识别语音..." : "正在润色文字..."}</span>
-                {isPolishing && streamingText && (
-                  <span className="text-muted-foreground text-xs ml-1">(实时生成中)</span>
-                )}
-              </div>
-            )}
-
-            {/* Error Message */}
-            {errorMessage && (
-              <div className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl bg-destructive/15 border border-destructive/30">
-                <p className="text-sm text-foreground">{errorMessage}</p>
-                <button onClick={() => setErrorMessage("")} className="flex-shrink-0 text-muted-foreground hover:text-foreground">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-
-            {/* 文案编辑 Module */}
-            {displayText && !isTranscribing && (
-              <div className="space-y-3 px-4 py-3 rounded-xl bg-card border border-border/50">
-                {/* Module title */}
-                <p className="text-xs text-muted-foreground font-semibold tracking-wide">文案编辑</p>
-
-                {/* Text content with edit button */}
-                <div className="flex items-start gap-2">
-                  <Sparkles className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                  {isEditing ? (
-                    <textarea
-                      value={editText}
-                      onChange={(e) => setEditText(e.target.value)}
-                      onBlur={handleFinishEdit}
-                      onKeyDown={(e) => {
-                        if (e.key === "Escape") handleFinishEdit();
-                      }}
-                      autoFocus
-                      rows={4}
-                      className={`flex-1 text-sm text-foreground leading-relaxed bg-transparent border-none outline-none resize-none ${FONT_CONFIGS[fontStyle].cssClass}`}
-                    />
-                  ) : (
-                    <p className={`text-sm text-foreground leading-relaxed whitespace-pre-wrap flex-1 ${FONT_CONFIGS[fontStyle].cssClass}`}>
-                      {displayText}
-                      {isPolishing && (
-                        <span className="inline-block w-0.5 h-4 bg-primary ml-0.5 animate-pulse" />
-                      )}
-                    </p>
-                  )}
-                  {!isEditing && !isPolishing && (
-                    <button
-                      onClick={handleStartEdit}
-                      className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-morandi"
-                      title="编辑文案"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-
-                {/* Raw text hint (only when polished) */}
-                {rawText && !isPolishing && currentImage?.polishedText !== currentImage?.text && (
-                  <details>
-                    <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground">
-                      查看原始文字
-                    </summary>
-                    <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{rawText}</p>
-                  </details>
-                )}
-
-                {/* Text Style Selector - inside the text module */}
-                <div>
-                  <p className="text-xs text-muted-foreground font-medium mb-1.5">文本风格</p>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {TEXT_STYLES.map((s) => {
-                      const isActive = textStyle === s.key;
-                      return (
+                    `}>
+                            <img
+                                src={img.url}
+                                alt={`缩略图 ${idx + 1}`}
+                                className="w-full h-full object-cover" />
+                        </button>)}
                         <button
-                          key={s.key}
-                          onClick={() => handleTextStyleChange(s.key)}
-                          disabled={isPolishing || isTranscribing}
-                          className={`
+                            onClick={() => fileInputRef.current?.click()}
+                            className="flex-shrink-0 w-14 h-14 rounded-xl border-2 border-dashed border-muted-foreground/30 flex items-center justify-center hover:border-primary/50 transition-morandi">
+                            <ImagePlus className="w-5 h-5 text-muted-foreground/50" />
+                        </button>
+                    </div>}
+                    {}
+                    {(isTranscribing || isPolishing) && <div
+                        className="flex items-center gap-2 px-3 py-2 rounded-xl bg-accent/20 text-accent-foreground text-sm">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>{isTranscribing ? "正在识别语音..." : "正在润色文字..."}</span>
+                        {isPolishing && streamingText && <span className="text-muted-foreground text-xs ml-1">(实时生成中)</span>}
+                    </div>}
+                    {}
+                    {errorMessage && <div
+                        className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl bg-destructive/15 border border-destructive/30">
+                        <p className="text-sm text-foreground">{errorMessage}</p>
+                        <button
+                            onClick={() => setErrorMessage("")}
+                            className="flex-shrink-0 text-muted-foreground hover:text-foreground">
+                            <X className="w-4 h-4" />
+                        </button>
+                    </div>}
+                    {}
+                    {displayText && !isTranscribing && <div
+                        className="space-y-3 px-4 py-3 rounded-xl bg-card border border-border/50">
+                        {}
+                        <p
+                            className="text-xs text-muted-foreground font-semibold tracking-wide"
+                            style={{
+                                fontFamily: "\"Noto Serif SC\", serif"
+                            }}>文案编辑</p>
+                        {}
+                        <div className="flex items-start gap-2">
+                            <Sparkles className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
+                            {isEditing ? <textarea
+                                value={editText}
+                                onChange={e => setEditText(e.target.value)}
+                                onBlur={handleFinishEdit}
+                                onKeyDown={e => {
+                                    if (e.key === "Escape")
+                                        handleFinishEdit();
+                                }}
+                                autoFocus
+                                rows={4}
+                                className={`flex-1 text-sm text-foreground leading-relaxed bg-transparent border-none outline-none resize-none ${FONT_CONFIGS[fontStyle].cssClass}`} /> : <p
+                                className={`text-sm text-foreground leading-relaxed whitespace-pre-wrap flex-1 ${FONT_CONFIGS[fontStyle].cssClass}`}
+                                style={{
+                                    fontFamily: "\"Noto Sans SC\", sans-serif"
+                                }}>
+                                {displayText}
+                                {isPolishing && <span className="inline-block w-0.5 h-4 bg-primary ml-0.5 animate-pulse" />}
+                            </p>}
+                            {!isEditing && !isPolishing && <button
+                                onClick={handleStartEdit}
+                                className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-morandi"
+                                title="编辑文案">
+                                <Pencil className="w-3.5 h-3.5" />
+                            </button>}
+                        </div>
+                        {}
+                        {rawText && !isPolishing && currentImage?.polishedText !== currentImage?.text && <details>
+                            <summary
+                                className="text-xs text-muted-foreground cursor-pointer hover:text-foreground"
+                                style={{
+                                    fontFamily: "\"Noto Serif SC\", serif"
+                                }}>查看原始文字
+                                                    </summary>
+                            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{rawText}</p>
+                        </details>}
+                        {}
+                        <div>
+                            <p
+                                className="text-xs text-muted-foreground font-medium mb-1.5"
+                                style={{
+                                    fontFamily: "\"Noto Serif SC\", serif",
+                                    fontWeight: "bold"
+                                }}>文本风格</p>
+                            <div className="grid grid-cols-4 gap-1.5">
+                                {TEXT_STYLES.map(s => {
+                                    const isActive = textStyle === s.key;
+
+                                    return (
+                                        <button
+                                            key={s.key}
+                                            onClick={() => handleTextStyleChange(s.key)}
+                                            disabled={isPolishing || isTranscribing}
+                                            className={`
                             flex items-center justify-center py-2 px-1 rounded-lg border-2 transition-morandi text-xs
                             disabled:opacity-50 disabled:cursor-not-allowed
                             ${isActive ? "border-primary bg-primary/10 text-foreground font-medium" : "border-transparent bg-muted/30 text-muted-foreground hover:bg-muted/50 hover:text-foreground"}
                           `}
-                        >
-                          {s.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            )}
+                                            style={{
+                                                fontFamily: "\"Noto Serif SC\", serif"
+                                            }}>
+                                            {s.name}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </div>}
+                    {}
+                    <div
+                        className="space-y-3 px-4 py-3 rounded-xl bg-card border border-border/50">
+                        <p
+                            className="text-xs text-muted-foreground font-semibold tracking-wide"
+                            style={{
+                                fontFamily: "\"Noto Serif SC\", serif"
+                            }}>字体设计</p>
+                        {}
+                        <div className="grid grid-cols-4 gap-2">
+                            {FONT_KEYS.map(key => {
+                                const config = FONT_CONFIGS[key];
+                                const isActive = fontStyle === key;
 
-            {/* 字体设计 Module (font style + font size combined) */}
-            <div className="space-y-3 px-4 py-3 rounded-xl bg-card border border-border/50">
-              <p className="text-xs text-muted-foreground font-semibold tracking-wide">字体设计</p>
-
-              {/* Font style buttons */}
-              <div className="grid grid-cols-4 gap-2">
-                {FONT_KEYS.map((key) => {
-                  const config = FONT_CONFIGS[key];
-                  const isActive = fontStyle === key;
-                  return (
-                    <button
-                      key={key}
-                      onClick={() => setFontStyle(key)}
-                      className={`
+                                return (
+                                    <button
+                                        key={key}
+                                        onClick={() => setFontStyle(key)}
+                                        className={`
                         flex items-center justify-center py-3 px-2 rounded-xl border-2 transition-morandi
                         ${isActive ? "border-primary bg-primary/10 shadow-sm" : "border-transparent bg-muted/30 hover:bg-muted/50"}
-                      `}
-                    >
-                      <span
-                        className={`text-sm ${isActive ? "text-foreground font-medium" : "text-muted-foreground"} ${config.cssClass}`}
-                        style={{ fontFamily: `"${config.canvasFont}", sans-serif` }}
-                      >
-                        {config.name}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Font size slider */}
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-muted-foreground whitespace-nowrap">字号</span>
-                <input
-                  type="range"
-                  min={24}
-                  max={100}
-                  step={2}
-                  value={fontSize}
-                  onChange={(e) => setFontSize(Number(e.target.value))}
-                  className="flex-1 h-1.5 appearance-none bg-muted rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:cursor-pointer"
-                />
-                <span className="text-xs text-muted-foreground w-8 text-right">{fontSize}</span>
-              </div>
-            </div>
-
-            {/* Save Button */}
-            <Button
-              onClick={handleSave}
-              disabled={isSaving || !(currentImage?.polishedText || currentImage?.text)}
-              className="w-full py-6 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm gap-2 shadow-md disabled:opacity-50"
-            >
-              {isSaving ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  保存中...
-                </>
-              ) : (
-                <>
-                  <Download className="w-4 h-4" />
-                  保存到相册
-                </>
-              )}
-            </Button>
-
-            {!displayText && !isTranscribing && !isPolishing && (
-              <div className="text-center py-4">
-                <p className="text-sm text-muted-foreground">点击麦克风图标，为这张照片录制一段话</p>
-                <p className="text-xs text-muted-foreground/60 mt-1">AI 将识别语音并排版在图片上</p>
-              </div>
-            )}
-          </>
-        )}
-      </main>
-
-      <footer className="py-3 text-center">
-        <p className="text-xs text-muted-foreground/50">Plog · 用声音记录每一帧</p>
-      </footer>
-    </div>
-  );
+                      `}>
+                                        <span
+                                            className={`text-sm ${isActive ? "text-foreground font-medium" : "text-muted-foreground"} ${config.cssClass}`}
+                                            style={{
+                                                fontFamily: `"${config.canvasFont}", sans-serif`
+                                            }}>
+                                            {config.name}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        {}
+                        <div className="flex items-center gap-3">
+                            <span
+                                className="text-xs text-muted-foreground whitespace-nowrap"
+                                style={{
+                                    fontFamily: "\"Noto Serif SC\", serif",
+                                    fontWeight: "bold"
+                                }}>字号</span>
+                            <input
+                                type="range"
+                                min={24}
+                                max={100}
+                                step={2}
+                                value={fontSize}
+                                onChange={e => setFontSize(Number(e.target.value))}
+                                className="flex-1 h-1.5 appearance-none bg-muted rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:cursor-pointer" />
+                            <span className="text-xs text-muted-foreground w-8 text-right">{fontSize}</span>
+                        </div>
+                    </div>
+                    {}
+                    <Button
+                        onClick={handleSave}
+                        disabled={isSaving || !(currentImage?.polishedText || currentImage?.text)}
+                        className="w-full py-6 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm gap-2 shadow-md disabled:opacity-50">
+                        {isSaving ? <>
+                            <Loader2 className="w-4 h-4 animate-spin" />保存中...
+                                            </> : <>
+                            <Download className="w-4 h-4" />保存到相册
+                                            </>}
+                    </Button>
+                    {!displayText && !isTranscribing && !isPolishing && <div className="text-center py-4">
+                        <p className="text-sm text-muted-foreground">点击麦克风图标，为这张照片录制一段话</p>
+                        <p className="text-xs text-muted-foreground/60 mt-1">AI 将识别语音并排版在图片上</p>
+                    </div>}
+                </>}
+            </main>
+            <footer className="py-3 text-center">
+                <p className="text-xs text-muted-foreground/50">Plog · 用声音记录每一帧</p>
+            </footer>
+        </div>
+    );
 }
