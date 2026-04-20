@@ -167,7 +167,7 @@ export default function HomePage() {
       } catch (err) {
         console.error("Delete error:", err);
       } finally {
-        setDeletingId(id);
+        setDeletingId(null);
       }
     },
     [playingId]
@@ -178,15 +178,20 @@ export default function HomePage() {
     async (e: React.ChangeEvent<HTMLInputElement>) => {
       const files = e.target.files;
       if (!files || files.length === 0) return;
-      // Store file references in sessionStorage for create page
-      const urls: string[] = [];
+      // Convert files to base64 data URLs so they survive page navigation
+      const imageDataUrls: string[] = [];
       for (const file of Array.from(files)) {
         if (file.type.startsWith("image/")) {
-          urls.push(URL.createObjectURL(file));
+          const dataUrl = await new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.readAsDataURL(file);
+          });
+          imageDataUrls.push(dataUrl);
         }
       }
-      if (urls.length > 0) {
-        sessionStorage.setItem("plog_upload_urls", JSON.stringify(urls));
+      if (imageDataUrls.length > 0) {
+        sessionStorage.setItem("plog_upload_urls", JSON.stringify(imageDataUrls));
         window.location.href = "/create?upload=1";
       }
       if (fileInputRef.current) fileInputRef.current.value = "";

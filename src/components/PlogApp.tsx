@@ -239,9 +239,9 @@ export default function PlogApp() {
         try {
           const urls: string[] = JSON.parse(stored);
           sessionStorage.removeItem("plog_upload_urls");
-          const newImages: ImageItem[] = urls.map((url) => ({
+          const newImages: ImageItem[] = urls.map((dataUrl) => ({
             id: generateId(),
-            url,
+            url: dataUrl, // base64 data URLs survive page navigation
             file: new File([], "upload.jpg", { type: "image/jpeg" }),
             text: "",
             polishedText: "",
