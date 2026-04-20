@@ -234,32 +234,13 @@ export default function PlogApp() {
   const searchParams = useSearchParams();
   useEffect(() => {
     if (searchParams.get("upload") === "1") {
-      const stored = sessionStorage.getItem("plog_upload_urls");
-      if (stored) {
-        try {
-          const urls: string[] = JSON.parse(stored);
-          sessionStorage.removeItem("plog_upload_urls");
-          const newImages: ImageItem[] = urls.map((dataUrl) => ({
-            id: generateId(),
-            url: dataUrl, // base64 data URLs survive page navigation
-            file: new File([], "upload.jpg", { type: "image/jpeg" }),
-            text: "",
-            polishedText: "",
-            audioBlob: null,
-            textOffsetX: 0,
-            textOffsetY: 0,
-          }));
-          if (newImages.length > 0) {
-            setImages(newImages);
-            setCurrentIndex(0);
-            setShowUploadHint(false);
-          }
-        } catch {
-          // Ignore parse errors
-        }
-      }
+      // Auto-trigger the file picker so user can select files on the create page
+      const timer = setTimeout(() => {
+        fileInputRef.current?.click();
+      }, 400);
       // Clean URL
       window.history.replaceState({}, "", "/create");
+      return () => clearTimeout(timer);
     }
   }, [searchParams]);
 

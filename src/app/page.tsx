@@ -1,6 +1,5 @@
 "use client";
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -14,6 +13,8 @@ import {
     ChevronDown,
     ChevronLeft,
     ChevronRight,
+    Download,
+    X,
 } from "lucide-react";
 
 import Image from "next/image";
@@ -108,6 +109,7 @@ export default function HomePage() {
     const [deletingId, setDeletingId] = useState<string | null>(null);
     const [selectedMonth, setSelectedMonth] = useState<string>("");
     const [showMonthPicker, setShowMonthPicker] = useState(false);
+    const [previewPlog, setPreviewPlog] = useState<PlogItem | null>(null);
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const timelineRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -195,33 +197,9 @@ export default function HomePage() {
         }
     }, [playingId]);
 
-    const handleUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = e.target.files;
-
-        if (!files || files.length === 0)
-            return;
-
-        const imageDataUrls: string[] = [];
-
-        for (const file of Array.from(files)) {
-            if (file.type.startsWith("image/")) {
-                const dataUrl = await new Promise<string>(resolve => {
-                    const reader = new FileReader();
-                    reader.onload = () => resolve(reader.result as string);
-                    reader.readAsDataURL(file);
-                });
-
-                imageDataUrls.push(dataUrl);
-            }
-        }
-
-        if (imageDataUrls.length > 0) {
-            sessionStorage.setItem("plog_upload_urls", JSON.stringify(imageDataUrls));
-            window.location.href = "/create?upload=1";
-        }
-
-        if (fileInputRef.current)
-            fileInputRef.current.value = "";
+    /* Navigate to create page - PlogApp will auto-open file picker */
+    const handleUploadClick = useCallback(() => {
+        window.location.href = "/create?upload=1";
     }, []);
 
     const scrollToMonth = useCallback((monthKey: string) => {
@@ -237,12 +215,29 @@ export default function HomePage() {
         }
     }, []);
 
+    /* Download image via fetch+blob to avoid cross-origin issues */
+    const handleDownloadImage = useCallback(async (imageUrl: string, filename: string) => {
+        try {
+            const response = await fetch(imageUrl);
+            const blob = await response.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = blobUrl;
+            link.download = filename;
+            link.click();
+            URL.revokeObjectURL(blobUrl);
+        } catch {
+            // Fallback: open in new tab
+            window.open(imageUrl, "_blank");
+        }
+    }, []);
+
     const dayGroups = groupByDay(plogs);
     const availableMonths = getAvailableMonths(plogs);
 
     return (
         <div className="min-h-screen bg-background flex flex-col">
-            {}
+            {/* Header */}
             <header
                 className="sticky top-0 z-50 bg-card/80 backdrop-blur-md border-b border-border/50 px-4 py-3">
                 <div className="max-w-2xl mx-auto flex items-center">
@@ -254,22 +249,61 @@ export default function HomePage() {
                                 fontSize: "16px",
                                 textAlign: "left",
                                 fontWeight: "bold"
-                            }}>我的回忆
-                                                                    </h1>
+                            }}>我的回忆</h1>
                         <span
                             className="text-xs text-muted-foreground ml-1"
                             style={{
                                 fontSize: "10px",
                                 textAlign: "left"
                             }}>
-                            {plogs.length}条
-                                                                    </span>
+                            {plogs.length}条</span>
                     </div>
                 </div>
             </header>
-            {}
+
             <main ref={timelineRef} className="flex-1 max-w-2xl mx-auto w-full px-4 py-4">
-                {/* Month filter - above timeline, left aligned */}
+                {/* Upload entry */}
+                <div
+                    className="mb-3 cursor-pointer group"
+                    onClick={handleUploadClick}>
+                    <div
+                        className="flex items-center gap-4 p-4 rounded-2xl bg-card border border-border/40 shadow-sm hover:shadow-md transition-morandi"
+                        style={{
+                            boxShadow: "none"
+                        }}>
+                        {/* 2.5D Diary Icon */}
+                        <div className="w-16 h-16 flex-shrink-0 relative">
+                            <Image
+                                src="/diary-icon.png"
+                                alt="上传记忆"
+                                width={64}
+                                height={64}
+                                className="w-full h-full object-contain drop-shadow-md"
+                                priority />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                            <p
+                                className="text-foreground font-medium text-sm"
+                                style={{
+                                    fontFamily: "\"Noto Serif SC\", serif",
+                                    fontWeight: "bold",
+                                    fontSize: "18px"
+                                }}>上传记忆</p>
+                            <p
+                                className="text-xs text-muted-foreground mt-0.5"
+                                style={{
+                                    fontFamily: "\"Noto Serif SC\", serif",
+                                    fontSize: "11px"
+                                }}>选择照片，录音配文，制作你的图片日记</p>
+                        </div>
+                        <div
+                            className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                            <ChevronRight className="w-4 h-4 text-foreground" />
+                        </div>
+                    </div>
+                </div>
+
+                {/* Month filter - below upload entry, left aligned */}
                 {availableMonths.length > 0 && (
                   <div className="mb-4">
                     <button
@@ -303,53 +337,7 @@ export default function HomePage() {
                     </div>}
                   </div>
                 )}
-                {}
-                <div
-                    className="mb-6 cursor-pointer group"
-                    onClick={() => fileInputRef.current?.click()}>
-                    <div
-                        className="flex items-center gap-4 p-4 rounded-2xl bg-card border border-border/40 shadow-sm hover:shadow-md transition-morandi"
-                        style={{
-                            boxShadow: "none"
-                        }}>
-                        {}
-                        <div className="w-16 h-16 flex-shrink-0 relative">
-                            <Image
-                                src="/diary-icon.png"
-                                alt="上传记忆"
-                                width={64}
-                                height={64}
-                                className="w-full h-full object-contain drop-shadow-md"
-                                priority />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <p
-                                className="text-foreground font-medium text-sm"
-                                style={{
-                                    fontFamily: "\"Noto Serif SC\", serif",
-                                    fontWeight: "bold",
-                                    fontSize: "18px"
-                                }}>上传记忆</p>
-                            <p
-                                className="text-xs text-muted-foreground mt-0.5"
-                                style={{
-                                    fontFamily: "\"Noto Serif SC\", serif",
-                                    fontSize: "11px"
-                                }}>选择照片，录音配文，制作你的图片日记</p>
-                        </div>
-                        <div
-                            className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                            <ChevronRight className="w-4 h-4 text-foreground" />
-                        </div>
-                    </div>
-                </div>
-                <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="hidden"
-                    onChange={handleUpload} />
+
                 {isLoading ? <div className="flex flex-col items-center justify-center py-20 gap-3">
                     <Loader2 className="w-8 h-8 text-primary animate-spin" />
                     <p className="text-sm text-muted-foreground">加载中...</p>
@@ -363,14 +351,14 @@ export default function HomePage() {
                         <p className="text-sm text-muted-foreground">点击上方日记本，制作你的第一个 Plog</p>
                     </div>
                 </div> : <div className="relative pl-6">
-                    {}
+                    {/* Timeline line */}
                     <div className="absolute left-3 top-0 bottom-0 w-0.5 bg-border/50" />
                     {dayGroups.map(group => {
                         const monthKey = group.date.slice(0, 7);
 
                         return (
                             <div key={group.date} id={`day-${monthKey}`} className="mb-6 scroll-mt-20">
-                                {}
+                                {/* Day label */}
                                 <div className="flex items-center gap-2 mb-3 -ml-6">
                                     <div
                                         className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 z-10">
@@ -383,7 +371,7 @@ export default function HomePage() {
                                             fontWeight: "normal"
                                         }}>{group.label}</span>
                                 </div>
-                                {}
+                                {/* Cards */}
                                 <div className="ml-0">
                                     {group.plogs.length === 1 ? <PlogCard
                                         plog={group.plogs[0]}
@@ -391,6 +379,7 @@ export default function HomePage() {
                                         isDeleting={deletingId === group.plogs[0].id}
                                         onPlay={togglePlay}
                                         onDelete={handleDelete}
+                                        onPreview={setPreviewPlog}
                                         showTime={true} /> : <div className="flex gap-3 overflow-x-auto custom-scrollbar pb-2 -mx-1 px-1">
                                         {group.plogs.map(plog => <div key={plog.id} className="flex-shrink-0 w-56">
                                             <PlogCard
@@ -399,6 +388,7 @@ export default function HomePage() {
                                                 isDeleting={deletingId === plog.id}
                                                 onPlay={togglePlay}
                                                 onDelete={handleDelete}
+                                                onPreview={setPreviewPlog}
                                                 showTime={true} />
                                         </div>)}
                                     </div>}
@@ -411,6 +401,45 @@ export default function HomePage() {
             <footer className="py-3 text-center">
                 <p className="text-xs text-muted-foreground/50">Plog · 用声音记录每一帧</p>
             </footer>
+
+            {/* Image Preview Lightbox */}
+            {previewPlog && (
+                <div
+                    className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+                    onClick={() => setPreviewPlog(null)}>
+                    {/* Close button */}
+                    <button
+                        onClick={() => setPreviewPlog(null)}
+                        className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/20 transition-colors z-10">
+                        <X className="w-5 h-5" />
+                    </button>
+                    {/* Image */}
+                    <img
+                        src={previewPlog.imageUrl}
+                        alt="Preview"
+                        className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl"
+                        onClick={(e) => e.stopPropagation()}
+                    />
+                    {/* Download button */}
+                    <button
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            handleDownloadImage(previewPlog.imageUrl, `plog_${previewPlog.id}.png`);
+                        }}
+                        className="absolute bottom-6 right-6 w-12 h-12 rounded-full bg-white/15 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/25 transition-colors shadow-lg"
+                        title="下载图片">
+                        <Download className="w-5 h-5" />
+                    </button>
+                    {/* Emotion tag in preview */}
+                    {previewPlog.emotion && (
+                        <div
+                            className="absolute top-4 left-4 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-sm text-white font-medium shadow-sm"
+                            style={{ fontFamily: "\"Noto Serif SC\", serif" }}>
+                            {previewPlog.emotion}
+                        </div>
+                    )}
+                </div>
+            )}
         </div>
     );
 }
@@ -421,6 +450,7 @@ interface PlogCardProps {
     isDeleting: boolean;
     onPlay: (plog: PlogItem) => void;
     onDelete: (id: string) => void;
+    onPreview: (plog: PlogItem) => void;
     showTime: boolean;
 }
 
@@ -431,20 +461,23 @@ function PlogCard(
         isDeleting,
         onPlay,
         onDelete,
+        onPreview,
         showTime
     }: PlogCardProps
 ) {
     return (
         <div
             className="rounded-2xl bg-card border border-border/40 overflow-hidden shadow-sm hover:shadow-md transition-morandi">
-            {}
-            <div className="relative aspect-[4/3] overflow-hidden bg-muted/20">
+            {/* Image area - click to preview */}
+            <div
+                className="relative aspect-[4/3] overflow-hidden bg-muted/20 cursor-pointer"
+                onClick={() => onPreview(plog)}>
                 <img
                     src={plog.imageUrl}
                     alt="Plog"
                     className="w-full h-full object-cover"
                     loading="lazy" />
-                {}
+                {/* Audio play overlay */}
                 {plog.audioUrl && <button
                     onClick={e => {
                         e.stopPropagation();
@@ -457,7 +490,7 @@ function PlogCard(
             `}>
                     {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
                 </button>}
-                {}
+                {/* Emotion tag */}
                 {plog.emotion && <div
                     className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-card/90 backdrop-blur-sm text-xs text-foreground font-medium shadow-sm"
                     style={{
@@ -465,7 +498,7 @@ function PlogCard(
                     }}>
                     {plog.emotion}
                 </div>}
-                {}
+                {/* Playing indicator */}
                 {isPlaying && <div
                     className="absolute bottom-2 left-2 flex items-center gap-1 px-2 py-1 rounded-full bg-primary/90 text-primary-foreground text-xs">
                     <Volume2 className="w-3 h-3" />
@@ -478,7 +511,7 @@ function PlogCard(
                     </span>
                 </div>}
             </div>
-            {}
+            {/* Info bar */}
             <div className="px-3 py-2">
                 <div className="flex items-center gap-1.5">
                     {showTime && <span
