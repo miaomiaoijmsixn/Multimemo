@@ -80,7 +80,7 @@ const FONT_CONFIGS: Record<FontStyle, FontConfig> = {
 
     retro: {
         name: "复古",
-        canvasFont: "OradanoMingChaoTi",
+        canvasFont: "SimSun, STSong, Songti SC, serif",
         cssClass: "font-[var(--font-retro)]",
         textColor: "#F0EBE3",
         shadowColor: "rgba(50,40,35,0.55)",
