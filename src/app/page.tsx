@@ -1,462 +1,513 @@
 "use client";
-
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+
 import {
-  Play,
-  Pause,
-  Trash2,
-  Loader2,
-  ImageIcon,
-  Clock,
-  Volume2,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
+    Play,
+    Pause,
+    Trash2,
+    Loader2,
+    ImageIcon,
+    Clock,
+    Volume2,
+    ChevronDown,
+    ChevronLeft,
+    ChevronRight,
 } from "lucide-react";
+
 import Image from "next/image";
 
-/* ──────────────── Types ──────────────── */
-
 interface PlogItem {
-  id: string;
-  imageUrl: string;
-  audioUrl: string | null;
-  rawText: string | null;
-  polishedText: string | null;
-  style: string;
-  fontStyle: string;
-  emotion: string | null;
-  createdAt: string;
+    id: string;
+    imageUrl: string;
+    audioUrl: string | null;
+    rawText: string | null;
+    polishedText: string | null;
+    style: string;
+    fontStyle: string;
+    emotion: string | null;
+    createdAt: string;
 }
 
 interface DayGroup {
-  date: string; // "YYYY-MM-DD"
-  label: string; // "M月D日 周X"
-  plogs: PlogItem[];
+    date: string;
+    label: string;
+    plogs: PlogItem[];
 }
-
-/* ──────────────── Constants ──────────────── */
 
 const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
 
-/* ──────────────── Helpers ──────────────── */
-
 function formatDayLabel(dateStr: string): string {
-  const d = new Date(dateStr);
-  const month = d.getMonth() + 1;
-  const day = d.getDate();
-  const weekday = WEEKDAYS[d.getDay()];
-  return `${month}月${day}日 周${weekday}`;
+    const d = new Date(dateStr);
+    const month = d.getMonth() + 1;
+    const day = d.getDate();
+    const weekday = WEEKDAYS[d.getDay()];
+    return `${month}月${day}日 周${weekday}`;
 }
 
 function formatDateShort(dateStr: string): string {
-  const d = new Date(dateStr);
-  const hours = d.getHours().toString().padStart(2, "0");
-  const mins = d.getMinutes().toString().padStart(2, "0");
-  return `${hours}:${mins}`;
+    const d = new Date(dateStr);
+    const hours = d.getHours().toString().padStart(2, "0");
+    const mins = d.getMinutes().toString().padStart(2, "0");
+    return `${hours}:${mins}`;
 }
 
 function groupByDay(plogs: PlogItem[]): DayGroup[] {
-  const groups: Map<string, PlogItem[]> = new Map();
-  for (const plog of plogs) {
-    const day = (plog.createdAt || "").slice(0, 10);
-    if (!groups.has(day)) groups.set(day, []);
-    groups.get(day)!.push(plog);
-  }
-  // Sort days descending
-  const sorted = Array.from(groups.entries())
-    .sort(([a], [b]) => b.localeCompare(a))
-    .map(([date, plogs]) => ({
-      date,
-      label: formatDayLabel(date),
-      plogs: plogs.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
+    const groups: Map<string, PlogItem[]> = new Map();
+
+    for (const plog of plogs) {
+        const day = (plog.createdAt || "").slice(0, 10);
+
+        if (!groups.has(day))
+            groups.set(day, []);
+
+        groups.get(day)!.push(plog);
+    }
+
+    const sorted = Array.from(groups.entries()).sort(([a], [b]) => b.localeCompare(a)).map(([date, plogs]) => ({
+        date,
+        label: formatDayLabel(date),
+
+        plogs: plogs.sort(
+            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        )
     }));
-  return sorted;
+
+    return sorted;
 }
 
-function getAvailableMonths(plogs: PlogItem[]): { year: number; month: number; label: string }[] {
-  const monthSet = new Set<string>();
-  for (const plog of plogs) {
-    const d = new Date(plog.createdAt);
-    const key = `${d.getFullYear()}-${d.getMonth()}`;
-    monthSet.add(key);
-  }
-  return Array.from(monthSet)
-    .map((key) => {
-      const [y, m] = key.split("-").map(Number);
-      return { year: y, month: m, label: `${y}年${m + 1}月` };
-    })
-    .sort((a, b) => b.year - a.year || b.month - a.month);
-}
+function getAvailableMonths(plogs: PlogItem[]): {
+    year: number;
+    month: number;
+    label: string;
+}[] {
+    const monthSet = new Set<string>();
 
-/* ──────────────── Component ──────────────── */
+    for (const plog of plogs) {
+        const d = new Date(plog.createdAt);
+        const key = `${d.getFullYear()}-${d.getMonth()}`;
+        monthSet.add(key);
+    }
+
+    return Array.from(monthSet).map(key => {
+        const [y, m] = key.split("-").map(Number);
+
+        return {
+            year: y,
+            month: m,
+            label: `${y}年${m + 1}月`
+        };
+    }).sort((a, b) => b.year - a.year || b.month - a.month);
+}
 
 export default function HomePage() {
-  const [plogs, setPlogs] = useState<PlogItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [playingId, setPlayingId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [selectedMonth, setSelectedMonth] = useState<string>("");
-  const [showMonthPicker, setShowMonthPicker] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const timelineRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+    const [plogs, setPlogs] = useState<PlogItem[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [playingId, setPlayingId] = useState<string | null>(null);
+    const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [selectedMonth, setSelectedMonth] = useState<string>("");
+    const [showMonthPicker, setShowMonthPicker] = useState(false);
+    const audioRef = useRef<HTMLAudioElement | null>(null);
+    const timelineRef = useRef<HTMLDivElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
-  /* ──── Fetch Plogs ──── */
-  const fetchPlogs = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await fetch("/api/plogs");
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "获取失败");
-      }
-      const data = await res.json();
-      setPlogs(data.plogs || []);
-    } catch (err) {
-      console.error("Fetch plogs error:", err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    const fetchPlogs = useCallback(async () => {
+        setIsLoading(true);
 
-  useEffect(() => {
-    fetchPlogs();
-  }, [fetchPlogs]);
+        try {
+            const res = await fetch("/api/plogs");
 
-  /* ──── Audio Play/Pause ──── */
-  const togglePlay = useCallback(
-    (plog: PlogItem) => {
-      if (!plog.audioUrl) return;
-      if (playingId === plog.id) {
+            if (!res.ok) {
+                const err = await res.json();
+                throw new Error(err.error || "获取失败");
+            }
+
+            const data = await res.json();
+            setPlogs(data.plogs || []);
+        } catch (err) {
+            console.error("Fetch plogs error:", err);
+        } finally {
+            setIsLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        fetchPlogs();
+    }, [fetchPlogs]);
+
+    const togglePlay = useCallback((plog: PlogItem) => {
+        if (!plog.audioUrl)
+            return;
+
+        if (playingId === plog.id) {
+            audioRef.current?.pause();
+            audioRef.current = null;
+            setPlayingId(null);
+            return;
+        }
+
         audioRef.current?.pause();
-        audioRef.current = null;
-        setPlayingId(null);
-        return;
-      }
-      audioRef.current?.pause();
-      const audio = new Audio(plog.audioUrl);
-      audio.onended = () => { setPlayingId(null); audioRef.current = null; };
-      audio.onerror = () => { setPlayingId(null); audioRef.current = null; };
-      audio.play().catch(() => { setPlayingId(null); });
-      audioRef.current = audio;
-      setPlayingId(plog.id);
-    },
-    [playingId]
-  );
+        const audio = new Audio(plog.audioUrl);
 
-  /* ──── Delete ──── */
-  const handleDelete = useCallback(
-    async (id: string) => {
-      setDeletingId(id);
-      try {
-        const res = await fetch("/api/plogs", {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id }),
+        audio.onended = () => {
+            setPlayingId(null);
+            audioRef.current = null;
+        };
+
+        audio.onerror = () => {
+            setPlayingId(null);
+            audioRef.current = null;
+        };
+
+        audio.play().catch(() => {
+            setPlayingId(null);
         });
-        if (!res.ok) throw new Error("删除失败");
-        setPlogs((prev) => prev.filter((p) => p.id !== id));
-        if (playingId === id) {
-          audioRef.current?.pause();
-          audioRef.current = null;
-          setPlayingId(null);
+
+        audioRef.current = audio;
+        setPlayingId(plog.id);
+    }, [playingId]);
+
+    const handleDelete = useCallback(async (id: string) => {
+        setDeletingId(id);
+
+        try {
+            const res = await fetch(`/api/plogs?id=${encodeURIComponent(id)}`, {
+                method: "DELETE"
+            });
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.error || "删除失败");
+            }
+
+            setPlogs(prev => prev.filter(p => p.id !== id));
+
+            if (playingId === id) {
+                audioRef.current?.pause();
+                audioRef.current = null;
+                setPlayingId(null);
+            }
+        } catch (err) {
+            console.error("Delete error:", err);
+        } finally {
+            setDeletingId(null);
         }
-      } catch (err) {
-        console.error("Delete error:", err);
-      } finally {
-        setDeletingId(null);
-      }
-    },
-    [playingId]
-  );
+    }, [playingId]);
 
-  /* ──── Handle upload from homepage ──── */
-  const handleUpload = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const files = e.target.files;
-      if (!files || files.length === 0) return;
-      // Convert files to base64 data URLs so they survive page navigation
-      const imageDataUrls: string[] = [];
-      for (const file of Array.from(files)) {
-        if (file.type.startsWith("image/")) {
-          const dataUrl = await new Promise<string>((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result as string);
-            reader.readAsDataURL(file);
-          });
-          imageDataUrls.push(dataUrl);
+    const handleUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = e.target.files;
+
+        if (!files || files.length === 0)
+            return;
+
+        const imageDataUrls: string[] = [];
+
+        for (const file of Array.from(files)) {
+            if (file.type.startsWith("image/")) {
+                const dataUrl = await new Promise<string>(resolve => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result as string);
+                    reader.readAsDataURL(file);
+                });
+
+                imageDataUrls.push(dataUrl);
+            }
         }
-      }
-      if (imageDataUrls.length > 0) {
-        sessionStorage.setItem("plog_upload_urls", JSON.stringify(imageDataUrls));
-        window.location.href = "/create?upload=1";
-      }
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    },
-    []
-  );
 
-  /* ──── Scroll to month ──── */
-  const scrollToMonth = useCallback((monthKey: string) => {
-    setSelectedMonth(monthKey);
-    setShowMonthPicker(false);
-    const el = document.getElementById(`day-${monthKey}`);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }, []);
+        if (imageDataUrls.length > 0) {
+            sessionStorage.setItem("plog_upload_urls", JSON.stringify(imageDataUrls));
+            window.location.href = "/create?upload=1";
+        }
 
-  /* ──── Group and sort ──── */
-  const dayGroups = groupByDay(plogs);
-  const availableMonths = getAvailableMonths(plogs);
+        if (fileInputRef.current)
+            fileInputRef.current.value = "";
+    }, []);
 
-  /* ──── Render ──── */
-  return (
-    <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-card/80 backdrop-blur-md border-b border-border/50 px-4 py-3">
-        <div className="max-w-2xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <h1 className="text-lg font-semibold text-foreground tracking-tight">
-              我的回忆
-            </h1>
-            <span className="text-xs text-muted-foreground ml-1">
-              {plogs.length} 条
-            </span>
-          </div>
-          {/* Month Filter */}
-          {availableMonths.length > 0 && (
-            <button
-              onClick={() => setShowMonthPicker(!showMonthPicker)}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary/10 text-xs text-foreground hover:bg-primary/20 transition-morandi"
-            >
-              <Clock className="w-3 h-3" />
-              {selectedMonth || "全部时间"}
-              <ChevronDown className="w-3 h-3" />
-            </button>
-          )}
-        </div>
-        {/* Month Picker Dropdown */}
-        {showMonthPicker && (
-          <div className="max-w-2xl mx-auto mt-2 p-2 rounded-xl bg-card border border-border/50 shadow-lg">
-            <div className="grid grid-cols-4 gap-1.5">
-              <button
-                onClick={() => { setSelectedMonth(""); setShowMonthPicker(false); }}
-                className={`px-2 py-1.5 rounded-lg text-xs transition-morandi ${!selectedMonth ? "bg-primary/20 text-foreground font-medium" : "text-muted-foreground hover:bg-muted/50"}`}
-              >
-                全部
-              </button>
-              {availableMonths.map((m) => (
-                <button
-                  key={`${m.year}-${m.month}`}
-                  onClick={() => scrollToMonth(`${m.year}-${String(m.month + 1).padStart(2, "0")}`)}
-                  className={`px-2 py-1.5 rounded-lg text-xs transition-morandi ${selectedMonth === `${m.year}-${String(m.month + 1).padStart(2, "0")}` ? "bg-primary/20 text-foreground font-medium" : "text-muted-foreground hover:bg-muted/50"}`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </header>
+    const scrollToMonth = useCallback((monthKey: string) => {
+        setSelectedMonth(monthKey);
+        setShowMonthPicker(false);
+        const el = document.getElementById(`day-${monthKey}`);
 
-      {/* Main Content */}
-      <main ref={timelineRef} className="flex-1 max-w-2xl mx-auto w-full px-4 py-4">
-        {/* Upload Entry */}
-        <div
-          className="mb-6 cursor-pointer group"
-          onClick={() => fileInputRef.current?.click()}
-        >
-          <div className="flex items-center gap-4 p-4 rounded-2xl bg-card border border-border/40 shadow-sm hover:shadow-md transition-morandi">
-            {/* 2.5D Diary Icon */}
-            <div className="w-16 h-16 flex-shrink-0 relative">
-              <Image
-                src="/diary-icon.png"
-                alt="上传记忆"
-                width={64}
-                height={64}
-                className="w-full h-full object-contain drop-shadow-md"
-                priority
-              />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-foreground font-medium text-sm">上传记忆</p>
-              <p className="text-xs text-muted-foreground mt-0.5">选择照片，录音配文，制作你的图片日记</p>
-            </div>
-            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <ChevronRight className="w-4 h-4 text-foreground" />
-            </div>
-          </div>
-        </div>
+        if (el) {
+            el.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        }
+    }, []);
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          multiple
-          className="hidden"
-          onChange={handleUpload}
-        />
+    const dayGroups = groupByDay(plogs);
+    const availableMonths = getAvailableMonths(plogs);
 
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-3">
-            <Loader2 className="w-8 h-8 text-primary animate-spin" />
-            <p className="text-sm text-muted-foreground">加载中...</p>
-          </div>
-        ) : plogs.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <div className="w-20 h-20 rounded-3xl bg-muted/50 flex items-center justify-center">
-              <ImageIcon className="w-8 h-8 text-muted-foreground/40" />
-            </div>
-            <div className="text-center">
-              <p className="text-foreground font-medium mb-1">还没有记忆</p>
-              <p className="text-sm text-muted-foreground">点击上方日记本，制作你的第一个 Plog</p>
-            </div>
-          </div>
-        ) : (
-          /* Timeline */
-          <div className="relative pl-6">
-            {/* Timeline line */}
-            <div className="absolute left-3 top-0 bottom-0 w-0.5 bg-border/50" />
-
-            {dayGroups.map((group) => {
-              const monthKey = group.date.slice(0, 7);
-              return (
-                <div key={group.date} id={`day-${monthKey}`} className="mb-6 scroll-mt-20">
-                  {/* Day label */}
-                  <div className="flex items-center gap-2 mb-3 -ml-6">
-                    <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 z-10">
-                      <div className="w-2 h-2 rounded-full bg-primary" />
+    return (
+        <div className="min-h-screen bg-background flex flex-col">
+            {}
+            <header
+                className="sticky top-0 z-50 bg-card/80 backdrop-blur-md border-b border-border/50 px-4 py-3">
+                <div className="max-w-2xl mx-auto flex items-center">
+                    <div className="flex items-center gap-2">
+                        <h1
+                            className="text-lg font-semibold text-foreground tracking-tight"
+                            style={{
+                                fontFamily: "\"Noto Serif SC\", serif",
+                                fontSize: "16px",
+                                textAlign: "left",
+                                fontWeight: "bold"
+                            }}>我的回忆
+                                                                    </h1>
+                        <span
+                            className="text-xs text-muted-foreground ml-1"
+                            style={{
+                                fontSize: "10px",
+                                textAlign: "left"
+                            }}>
+                            {plogs.length}条
+                                                                    </span>
                     </div>
-                    <span className="text-sm font-medium text-foreground">{group.label}</span>
-                  </div>
-
-                  {/* Horizontal carousel for the day */}
-                  <div className="ml-0">
-                    {group.plogs.length === 1 ? (
-                      // Single item - full card
-                      <PlogCard
-                        plog={group.plogs[0]}
-                        isPlaying={playingId === group.plogs[0].id}
-                        isDeleting={deletingId === group.plogs[0].id}
-                        onPlay={togglePlay}
-                        onDelete={handleDelete}
-                        showTime={true}
-                      />
-                    ) : (
-                      // Multiple items - horizontal scroll
-                      <div className="flex gap-3 overflow-x-auto custom-scrollbar pb-2 -mx-1 px-1">
-                        {group.plogs.map((plog) => (
-                          <div key={plog.id} className="flex-shrink-0 w-56">
-                            <PlogCard
-                              plog={plog}
-                              isPlaying={playingId === plog.id}
-                              isDeleting={deletingId === plog.id}
-                              onPlay={togglePlay}
-                              onDelete={handleDelete}
-                              showTime={true}
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </main>
+            </header>
+            {}
+            <main ref={timelineRef} className="flex-1 max-w-2xl mx-auto w-full px-4 py-4">
+                {/* Month filter - above timeline, left aligned */}
+                {availableMonths.length > 0 && (
+                  <div className="mb-4">
+                    <button
+                        onClick={() => setShowMonthPicker(!showMonthPicker)}
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary/10 text-xs text-foreground hover:bg-primary/20 transition-morandi"
+                        style={{
+                            fontFamily: "\"Noto Serif SC\", serif"
+                        }}>
+                        <Clock className="w-3 h-3" />
+                        {selectedMonth || "全部时间"}
+                        <ChevronDown className="w-3 h-3" />
+                    </button>
+                    {showMonthPicker && <div
+                        className="mt-2 p-2 rounded-xl bg-card border border-border/50 shadow-lg"
+                        style={{ maxWidth: "320px" }}>
+                        <div className="grid grid-cols-4 gap-1.5">
+                            <button
+                                onClick={() => {
+                                    setSelectedMonth("");
+                                    setShowMonthPicker(false);
+                                }}
+                                className={`px-2 py-1.5 rounded-lg text-xs transition-morandi ${!selectedMonth ? "bg-primary/20 text-foreground font-medium" : "text-muted-foreground hover:bg-muted/50"}`}>全部
+                            </button>
+                            {availableMonths.map(m => <button
+                                key={`${m.year}-${m.month}`}
+                                onClick={() => scrollToMonth(`${m.year}-${String(m.month + 1).padStart(2, "0")}`)}
+                                className={`px-2 py-1.5 rounded-lg text-xs transition-morandi ${selectedMonth === `${m.year}-${String(m.month + 1).padStart(2, "0")}` ? "bg-primary/20 text-foreground font-medium" : "text-muted-foreground hover:bg-muted/50"}`}>
+                                {m.label}
+                            </button>)}
+                        </div>
+                    </div>}
+                  </div>
+                )}
+                {}
+                <div
+                    className="mb-6 cursor-pointer group"
+                    onClick={() => fileInputRef.current?.click()}>
+                    <div
+                        className="flex items-center gap-4 p-4 rounded-2xl bg-card border border-border/40 shadow-sm hover:shadow-md transition-morandi"
+                        style={{
+                            boxShadow: "none"
+                        }}>
+                        {}
+                        <div className="w-16 h-16 flex-shrink-0 relative">
+                            <Image
+                                src="/diary-icon.png"
+                                alt="上传记忆"
+                                width={64}
+                                height={64}
+                                className="w-full h-full object-contain drop-shadow-md"
+                                priority />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                            <p
+                                className="text-foreground font-medium text-sm"
+                                style={{
+                                    fontFamily: "\"Noto Serif SC\", serif",
+                                    fontWeight: "bold",
+                                    fontSize: "18px"
+                                }}>上传记忆</p>
+                            <p
+                                className="text-xs text-muted-foreground mt-0.5"
+                                style={{
+                                    fontFamily: "\"Noto Serif SC\", serif",
+                                    fontSize: "11px"
+                                }}>选择照片，录音配文，制作你的图片日记</p>
+                        </div>
+                        <div
+                            className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                            <ChevronRight className="w-4 h-4 text-foreground" />
+                        </div>
+                    </div>
+                </div>
+                <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={handleUpload} />
+                {isLoading ? <div className="flex flex-col items-center justify-center py-20 gap-3">
+                    <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                    <p className="text-sm text-muted-foreground">加载中...</p>
+                </div> : plogs.length === 0 ? <div className="flex flex-col items-center justify-center py-20 gap-4">
+                    <div
+                        className="w-20 h-20 rounded-3xl bg-muted/50 flex items-center justify-center">
+                        <ImageIcon className="w-8 h-8 text-muted-foreground/40" />
+                    </div>
+                    <div className="text-center">
+                        <p className="text-foreground font-medium mb-1">还没有记忆</p>
+                        <p className="text-sm text-muted-foreground">点击上方日记本，制作你的第一个 Plog</p>
+                    </div>
+                </div> : <div className="relative pl-6">
+                    {}
+                    <div className="absolute left-3 top-0 bottom-0 w-0.5 bg-border/50" />
+                    {dayGroups.map(group => {
+                        const monthKey = group.date.slice(0, 7);
 
-      <footer className="py-3 text-center">
-        <p className="text-xs text-muted-foreground/50">Plog · 用声音记录每一帧</p>
-      </footer>
-    </div>
-  );
+                        return (
+                            <div key={group.date} id={`day-${monthKey}`} className="mb-6 scroll-mt-20">
+                                {}
+                                <div className="flex items-center gap-2 mb-3 -ml-6">
+                                    <div
+                                        className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 z-10">
+                                        <div className="w-2 h-2 rounded-full bg-primary" />
+                                    </div>
+                                    <span
+                                        className="text-sm font-medium text-foreground"
+                                        style={{
+                                            fontFamily: "\"Noto Serif SC\", serif",
+                                            fontWeight: "normal"
+                                        }}>{group.label}</span>
+                                </div>
+                                {}
+                                <div className="ml-0">
+                                    {group.plogs.length === 1 ? <PlogCard
+                                        plog={group.plogs[0]}
+                                        isPlaying={playingId === group.plogs[0].id}
+                                        isDeleting={deletingId === group.plogs[0].id}
+                                        onPlay={togglePlay}
+                                        onDelete={handleDelete}
+                                        showTime={true} /> : <div className="flex gap-3 overflow-x-auto custom-scrollbar pb-2 -mx-1 px-1">
+                                        {group.plogs.map(plog => <div key={plog.id} className="flex-shrink-0 w-56">
+                                            <PlogCard
+                                                plog={plog}
+                                                isPlaying={playingId === plog.id}
+                                                isDeleting={deletingId === plog.id}
+                                                onPlay={togglePlay}
+                                                onDelete={handleDelete}
+                                                showTime={true} />
+                                        </div>)}
+                                    </div>}
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>}
+            </main>
+            <footer className="py-3 text-center">
+                <p className="text-xs text-muted-foreground/50">Plog · 用声音记录每一帧</p>
+            </footer>
+        </div>
+    );
 }
-
-/* ──────────────── PlogCard Component ──────────────── */
 
 interface PlogCardProps {
-  plog: PlogItem;
-  isPlaying: boolean;
-  isDeleting: boolean;
-  onPlay: (plog: PlogItem) => void;
-  onDelete: (id: string) => void;
-  showTime: boolean;
+    plog: PlogItem;
+    isPlaying: boolean;
+    isDeleting: boolean;
+    onPlay: (plog: PlogItem) => void;
+    onDelete: (id: string) => void;
+    showTime: boolean;
 }
 
-function PlogCard({ plog, isPlaying, isDeleting, onPlay, onDelete, showTime }: PlogCardProps) {
-  return (
-    <div className="rounded-2xl bg-card border border-border/40 overflow-hidden shadow-sm hover:shadow-md transition-morandi">
-      {/* Image */}
-      <div className="relative aspect-[4/3] overflow-hidden bg-muted/20">
-        <img
-          src={plog.imageUrl}
-          alt="Plog"
-          className="w-full h-full object-cover"
-          loading="lazy"
-        />
-        {/* Audio play overlay */}
-        {plog.audioUrl && (
-          <button
-            onClick={(e) => { e.stopPropagation(); onPlay(plog); }}
-            className={`
+function PlogCard(
+    {
+        plog,
+        isPlaying,
+        isDeleting,
+        onPlay,
+        onDelete,
+        showTime
+    }: PlogCardProps
+) {
+    return (
+        <div
+            className="rounded-2xl bg-card border border-border/40 overflow-hidden shadow-sm hover:shadow-md transition-morandi">
+            {}
+            <div className="relative aspect-[4/3] overflow-hidden bg-muted/20">
+                <img
+                    src={plog.imageUrl}
+                    alt="Plog"
+                    className="w-full h-full object-cover"
+                    loading="lazy" />
+                {}
+                {plog.audioUrl && <button
+                    onClick={e => {
+                        e.stopPropagation();
+                        onPlay(plog);
+                    }}
+                    className={`
               absolute bottom-2 right-2 w-10 h-10 rounded-full
               flex items-center justify-center shadow-lg transition-morandi
               ${isPlaying ? "bg-primary text-primary-foreground scale-110" : "bg-card/90 backdrop-blur-sm text-foreground hover:bg-card"}
-            `}
-          >
-            {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
-          </button>
-        )}
-        {/* Emotion tag */}
-        {plog.emotion && (
-          <div className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-card/90 backdrop-blur-sm text-xs text-foreground font-medium shadow-sm">
-            {plog.emotion}
-          </div>
-        )}
-        {/* Playing indicator */}
-        {isPlaying && (
-          <div className="absolute bottom-2 left-2 flex items-center gap-1 px-2 py-1 rounded-full bg-primary/90 text-primary-foreground text-xs">
-            <Volume2 className="w-3 h-3" />
-            <span className="flex gap-0.5">
-              <span className="w-0.5 h-2.5 bg-primary-foreground rounded-full animate-pulse" />
-              <span className="w-0.5 h-2.5 bg-primary-foreground rounded-full animate-pulse [animation-delay:0.15s]" />
-              <span className="w-0.5 h-2.5 bg-primary-foreground rounded-full animate-pulse [animation-delay:0.3s]" />
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* Info bar */}
-      <div className="px-3 py-2 flex items-center justify-between">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 mb-1">
-            {showTime && (
-              <span className="text-xs text-muted-foreground flex items-center gap-0.5">
-                <Clock className="w-2.5 h-2.5" />
-                {formatDateShort(plog.createdAt)}
-              </span>
-            )}
-          </div>
-          {plog.polishedText && (
-            <p className="text-xs text-foreground/70 line-clamp-2 leading-relaxed">
-              {plog.polishedText}
-            </p>
-          )}
+            `}>
+                    {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
+                </button>}
+                {}
+                {plog.emotion && <div
+                    className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-card/90 backdrop-blur-sm text-xs text-foreground font-medium shadow-sm"
+                    style={{
+                        fontFamily: "\"Noto Serif SC\", serif"
+                    }}>
+                    {plog.emotion}
+                </div>}
+                {}
+                {isPlaying && <div
+                    className="absolute bottom-2 left-2 flex items-center gap-1 px-2 py-1 rounded-full bg-primary/90 text-primary-foreground text-xs">
+                    <Volume2 className="w-3 h-3" />
+                    <span className="flex gap-0.5">
+                        <span className="w-0.5 h-2.5 bg-primary-foreground rounded-full animate-pulse" />
+                        <span
+                            className="w-0.5 h-2.5 bg-primary-foreground rounded-full animate-pulse [animation-delay:0.15s]" />
+                        <span
+                            className="w-0.5 h-2.5 bg-primary-foreground rounded-full animate-pulse [animation-delay:0.3s]" />
+                    </span>
+                </div>}
+            </div>
+            {}
+            <div className="px-3 py-2">
+                <div className="flex items-center gap-1.5">
+                    {showTime && <span
+                        className="text-xs text-muted-foreground flex items-center gap-0.5"
+                        style={{
+                            fontFamily: "\"Noto Serif SC\", serif"
+                        }}>
+                        <Clock className="w-2.5 h-2.5" />
+                        {formatDateShort(plog.createdAt)}
+                    </span>}
+                    <div className="flex-1" />
+                    <button
+                        onClick={e => {
+                            e.stopPropagation();
+                            onDelete(plog.id);
+                        }}
+                        disabled={isDeleting}
+                        className="w-5 h-5 rounded-full flex items-center justify-center text-muted-foreground/30 hover:text-destructive hover:bg-destructive/10 transition-morandi disabled:opacity-50">
+                        {isDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-2.5 h-2.5" />}
+                    </button>
+                </div>
+                {plog.polishedText && <p
+                    className="text-xs text-foreground/70 line-clamp-2 leading-relaxed mt-0.5"
+                    style={{
+                        fontFamily: "\"Noto Sans SC\", sans-serif"
+                    }}>
+                    {plog.polishedText}
+                </p>}
+            </div>
         </div>
-        <button
-          onClick={(e) => { e.stopPropagation(); onDelete(plog.id); }}
-          disabled={isDeleting}
-          className="flex-shrink-0 ml-2 w-6 h-6 rounded-full flex items-center justify-center text-muted-foreground/30 hover:text-destructive hover:bg-destructive/10 transition-morandi disabled:opacity-50"
-        >
-          {isDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
-        </button>
-      </div>
-    </div>
-  );
+    );
 }

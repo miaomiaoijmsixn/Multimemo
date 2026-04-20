@@ -64,7 +64,21 @@ export async function GET(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const { id } = await request.json();
+    // Try reading id from query params first, then from body as fallback
+    const { searchParams } = new URL(request.url);
+    let id = searchParams.get("id");
+
+    if (!id) {
+      try {
+        const body = await request.json();
+        id = body.id;
+      } catch {
+        return NextResponse.json(
+          { error: "请求体解析失败，请重试" },
+          { status: 400 }
+        );
+      }
+    }
 
     if (!id) {
       return NextResponse.json(
