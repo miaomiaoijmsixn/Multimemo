@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import Image from "next/image";
+import { saveUploadUrls } from "@/lib/upload-store";
 
 interface PlogItem {
     id: string;
@@ -113,7 +114,6 @@ export default function HomePage() {
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const timelineRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
-
     const fetchPlogs = useCallback(async () => {
         setIsLoading(true);
 
@@ -197,9 +197,38 @@ export default function HomePage() {
         }
     }, [playingId]);
 
-    /* Navigate to create page - PlogApp will auto-open file picker */
+    /* Click upload entry → open file picker directly */
     const handleUploadClick = useCallback(() => {
-        window.location.href = "/create?upload=1";
+        fileInputRef.current?.click();
+    }, []);
+
+    /* After files are selected → save to IndexedDB → navigate to create page */
+    const handleFileSelected = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = e.target.files;
+        if (!files || files.length === 0) return;
+
+        const imageDataUrls: string[] = [];
+        for (const file of Array.from(files)) {
+            if (file.type.startsWith("image/")) {
+                const dataUrl = await new Promise<string>((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result as string);
+                    reader.readAsDataURL(file);
+                });
+                imageDataUrls.push(dataUrl);
+            }
+        }
+
+        if (imageDataUrls.length > 0) {
+            try {
+                await saveUploadUrls(imageDataUrls);
+            } catch {
+                // IndexedDB failed, fallback: navigate and let user pick again
+            }
+            window.location.href = "/create?upload=1";
+        }
+
+        if (fileInputRef.current) fileInputRef.current.value = "";
     }, []);
 
     const scrollToMonth = useCallback((monthKey: string) => {
@@ -302,6 +331,14 @@ export default function HomePage() {
                         </div>
                     </div>
                 </div>
+                {/* Hidden file input */}
+                <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={handleFileSelected} />
 
                 {/* Month filter - below upload entry, left aligned */}
                 {availableMonths.length > 0 && (

@@ -15,7 +15,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
-  Check,
   GripVertical,
   Pencil,
 } from "lucide-react";
@@ -38,7 +37,6 @@ type FontStyle = "literary" | "cute" | "classic" | "modern";
 
 interface FontConfig {
   name: string;
-  emoji: string;
   canvasFont: string;
   cssClass: string;
   textColor: string;
@@ -48,11 +46,11 @@ interface FontConfig {
 
 /* ──────────────── Text Style Definitions ──────────────── */
 
-const TEXT_STYLES: { key: TextStyle; name: string; emoji: string }[] = [
-  { key: "cute", name: "萌萌哒", emoji: "🥰" },
-  { key: "funny", name: "搞笑女", emoji: "🤪" },
-  { key: "light", name: "淡淡的", emoji: "🍃" },
-  { key: "literary", name: "文艺b", emoji: "📖" },
+const TEXT_STYLES: { key: TextStyle; name: string }[] = [
+  { key: "cute", name: "萌萌哒" },
+  { key: "funny", name: "搞笑女" },
+  { key: "light", name: "淡淡的" },
+  { key: "literary", name: "文艺b" },
 ];
 
 /* ──────────────── Font Style Definitions ──────────────── */
@@ -60,7 +58,6 @@ const TEXT_STYLES: { key: TextStyle; name: string; emoji: string }[] = [
 const FONT_CONFIGS: Record<FontStyle, FontConfig> = {
   literary: {
     name: "文艺",
-    emoji: "✒️",
     canvasFont: "ZiZhiQuXiMaiXiHuanTi",
     cssClass: "font-[var(--font-literary)]",
     textColor: "#F5F0E8",
@@ -69,7 +66,6 @@ const FONT_CONFIGS: Record<FontStyle, FontConfig> = {
   },
   cute: {
     name: "可爱",
-    emoji: "🐾",
     canvasFont: "JinNianYeYaoJiaYouYa",
     cssClass: "font-[var(--font-cute)]",
     textColor: "#FFFFFF",
@@ -78,7 +74,6 @@ const FONT_CONFIGS: Record<FontStyle, FontConfig> = {
   },
   classic: {
     name: "古典",
-    emoji: "📜",
     canvasFont: "Noto Serif SC",
     cssClass: "font-[var(--font-classic)]",
     textColor: "#F0EBE3",
@@ -87,7 +82,6 @@ const FONT_CONFIGS: Record<FontStyle, FontConfig> = {
   },
   modern: {
     name: "现代",
-    emoji: "◼️",
     canvasFont: "Noto Sans SC",
     cssClass: "font-[var(--font-modern)]",
     textColor: "#FFFFFF",
@@ -205,8 +199,9 @@ function wrapText(
 export default function PlogApp() {
   const [images, setImages] = useState<ImageItem[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [textStyle, setTextStyle] = useState<TextStyle>("cute");
+  const [textStyle, setTextStyle] = useState<TextStyle | null>(null); // null = no polish yet
   const [fontStyle, setFontStyle] = useState<FontStyle>("literary");
+  const [fontSize, setFontSize] = useState(FONT_SIZE); // user-adjustable font size
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isPolishing, setIsPolishing] = useState(false);
@@ -230,17 +225,38 @@ export default function PlogApp() {
 
   const currentImage = images[currentIndex] || null;
 
-  /* ──── Handle uploaded files from homepage ──── */
+  /* ──── Handle uploaded files from homepage (read from IndexedDB) ──── */
   const searchParams = useSearchParams();
   useEffect(() => {
     if (searchParams.get("upload") === "1") {
-      // Auto-trigger the file picker so user can select files on the create page
-      const timer = setTimeout(() => {
-        fileInputRef.current?.click();
-      }, 400);
+      // Read uploaded image data URLs from IndexedDB
+      (async () => {
+        try {
+          const { loadUploadUrls, clearUploadUrls } = await import("@/lib/upload-store");
+          const urls = await loadUploadUrls();
+          if (urls && urls.length > 0) {
+            const newImages: ImageItem[] = urls.map((dataUrl: string) => ({
+              id: generateId(),
+              url: dataUrl,
+              file: new File([], "upload.jpg", { type: "image/jpeg" }),
+              text: "",
+              polishedText: "",
+              audioBlob: null,
+              textOffsetX: 0,
+              textOffsetY: 0,
+            }));
+            setImages(newImages);
+            setCurrentIndex(0);
+            setShowUploadHint(false);
+            // Clean up IndexedDB
+            await clearUploadUrls();
+          }
+        } catch {
+          // If IndexedDB read fails, fall through silently
+        }
+      })();
       // Clean URL
       window.history.replaceState({}, "", "/create");
-      return () => clearTimeout(timer);
     }
   }, [searchParams]);
 
@@ -258,7 +274,7 @@ export default function PlogApp() {
       };
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentImage?.url, currentImage?.polishedText, fontStyle, currentImage?.textOffsetX, currentImage?.textOffsetY]);
+  }, [currentImage?.url, currentImage?.polishedText, currentImage?.text, fontStyle, fontSize, currentImage?.textOffsetX, currentImage?.textOffsetY]);
 
   /* ──── Canvas rendering ──── */
   const renderCanvas = useCallback(() => {
@@ -278,16 +294,18 @@ export default function PlogApp() {
 
     ctx.drawImage(img, 0, 0, w, h);
 
-    const text = currentImage?.polishedText || "";
+    // Show polishedText if available, otherwise show rawText
+    const text = currentImage?.polishedText || currentImage?.text || "";
     if (!text.trim()) return;
 
     const fontConfig = FONT_CONFIGS[fontStyle];
-    const fontSize = Math.round(FONT_SIZE * scale);
-    const lineHeightPx = fontSize * LINE_HEIGHT;
+    const userFontSize = fontSize; // from state, user-adjustable
+    const scaledFontSize = Math.round(userFontSize * scale);
+    const lineHeightPx = scaledFontSize * LINE_HEIGHT;
     const padding = Math.round(TEXT_PADDING * scale);
     const maxWidth = w - padding * 2;
 
-    ctx.font = `${fontSize}px "${fontConfig.canvasFont}", sans-serif`;
+    ctx.font = `${scaledFontSize}px "${fontConfig.canvasFont}", sans-serif`;
     const lines = wrapText(ctx, text, maxWidth);
     const textBlockHeight = lines.length * lineHeightPx;
 
@@ -298,7 +316,7 @@ export default function PlogApp() {
     const textStartY = defaultY + offsetY;
 
     ctx.fillStyle = fontConfig.textColor;
-    ctx.font = `${fontSize}px "${fontConfig.canvasFont}", sans-serif`;
+    ctx.font = `${scaledFontSize}px "${fontConfig.canvasFont}", sans-serif`;
     ctx.textBaseline = "top";
     ctx.shadowColor = fontConfig.shadowColor;
     ctx.shadowBlur = fontConfig.shadowBlur * scale;
@@ -315,11 +333,12 @@ export default function PlogApp() {
     ctx.shadowBlur = 0;
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = 0;
-  }, [currentImage, fontStyle]);
+  }, [currentImage, fontStyle, fontSize]);
 
   /* ──── Text Dragging ──── */
   const handlePointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!currentImage?.polishedText) return;
+    const hasText = currentImage?.polishedText || currentImage?.text;
+    if (!hasText) return;
     setIsDragging(true);
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -357,6 +376,14 @@ export default function PlogApp() {
   const handlePointerUp = useCallback(() => {
     setIsDragging(false);
   }, []);
+
+  /* ──── Double-click on canvas to edit text ──── */
+  const handleCanvasDoubleClick = useCallback(() => {
+    const displayText = currentImage?.polishedText || currentImage?.text || "";
+    if (!displayText.trim()) return;
+    setEditText(displayText);
+    setIsEditing(true);
+  }, [currentImage]);
 
   /* ──── Image Upload ──── */
   const handleFileChange = useCallback(
@@ -500,14 +527,13 @@ export default function PlogApp() {
         setImages((prev) => {
           const updated = [...prev];
           if (updated[currentIndex]) {
-            updated[currentIndex] = { ...updated[currentIndex], text: transcribed };
+            // Set text as both raw and polishedText (display raw by default)
+            updated[currentIndex] = { ...updated[currentIndex], text: transcribed, polishedText: transcribed };
           }
           return updated;
         });
 
-        if (transcribed.trim()) {
-          await polishText(transcribed, textStyle);
-        }
+        // Do NOT auto-polish; user must click a text style to trigger polish
       } catch (err) {
         console.error("Transcription error:", err);
         setErrorMessage(err instanceof Error ? err.message : "语音识别失败，请重试");
@@ -515,7 +541,7 @@ export default function PlogApp() {
         setIsTranscribing(false);
       }
     },
-    [currentIndex, textStyle]
+    [currentIndex]
   );
 
   /* ──── Polish Text with LLM (Streaming) ──── */
@@ -586,13 +612,14 @@ export default function PlogApp() {
     [currentIndex]
   );
 
-  /* ──── Handle text style change (fix: pass style directly) ──── */
+  /* ──── Handle text style change ──── */
   const handleTextStyleChange = useCallback(
     (style: TextStyle) => {
       setTextStyle(style);
-      // Re-polish with the NEW style, not the stale state
-      if (currentImage?.text?.trim()) {
-        polishText(currentImage.text, style);
+      // Polish from the raw text (original transcription), not from current polishedText
+      const rawSource = currentImage?.text?.trim();
+      if (rawSource) {
+        polishText(rawSource, style);
       }
     },
     [currentImage?.text, polishText]
@@ -600,15 +627,17 @@ export default function PlogApp() {
 
   /* ──── Handle text editing ──── */
   const handleStartEdit = useCallback(() => {
-    if (!currentImage?.polishedText) return;
-    setEditText(currentImage.polishedText);
+    const text = currentImage?.polishedText || currentImage?.text || "";
+    if (!text) return;
+    setEditText(text);
     setIsEditing(true);
-  }, [currentImage?.polishedText]);
+  }, [currentImage?.polishedText, currentImage?.text]);
 
   const handleFinishEdit = useCallback(() => {
     setIsEditing(false);
     const trimmed = editText.trim();
-    if (trimmed && trimmed !== currentImage?.polishedText) {
+    const currentPolished = currentImage?.polishedText || "";
+    if (trimmed && trimmed !== currentPolished) {
       setImages((prev) => {
         const updated = [...prev];
         if (updated[currentIndex]) {
@@ -670,7 +699,7 @@ export default function PlogApp() {
           audioBase64,
           rawText: currentImage.text,
           polishedText: currentImage.polishedText,
-          style: textStyle,
+          style: textStyle || "cute",
           fontStyle,
           emotion,
         }),
@@ -709,10 +738,10 @@ export default function PlogApp() {
     }
   }, [currentImage, renderCanvas, textStyle, fontStyle]);
 
-  /* ──── Display text ──── */
+  /* ──── Display text (raw by default, polished after style click) ──── */
   const displayText = isPolishing
     ? streamingText
-    : currentImage?.polishedText || "";
+    : currentImage?.polishedText || currentImage?.text || "";
 
   /* ──── Render ──── */
   return (
@@ -775,22 +804,23 @@ export default function PlogApp() {
         {/* Image Preview */}
         {currentImage && (
           <>
-            {/* Canvas Preview with drag support */}
+            {/* Canvas Preview with drag & double-click support */}
             <div className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden shadow-lg bg-muted/30">
               <canvas
                 ref={canvasRef}
-                className={`w-full h-full object-contain ${currentImage.polishedText ? "cursor-grab" : ""} ${isDragging ? "cursor-grabbing" : ""}`}
+                className={`w-full h-full object-contain ${(currentImage?.polishedText || currentImage?.text) ? "cursor-grab" : ""} ${isDragging ? "cursor-grabbing" : ""}`}
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
                 onPointerCancel={handlePointerUp}
+                onDoubleClick={handleCanvasDoubleClick}
               />
 
-              {/* Drag hint */}
-              {currentImage.polishedText && !isDragging && !isPolishing && (
+              {/* Drag / double-click hint */}
+              {(currentImage?.polishedText || currentImage?.text) && !isDragging && !isPolishing && (
                 <div className="absolute top-3 left-1/2 -translate-x-1/2 flex items-center gap-1 px-2.5 py-1 rounded-full bg-card/80 backdrop-blur-sm text-xs text-muted-foreground">
                   <GripVertical className="w-3 h-3" />
-                  拖拽移动文字
+                  拖拽移动 · 双击编辑
                 </div>
               )}
 
@@ -899,9 +929,27 @@ export default function PlogApp() {
               </div>
             )}
 
-            {/* Text Preview + Editable */}
+            {/* Font size slider */}
+            {(currentImage?.polishedText || currentImage?.text) && !isTranscribing && (
+              <div className="flex items-center gap-3 px-4 py-2 rounded-xl bg-card border border-border/50">
+                <span className="text-xs text-muted-foreground whitespace-nowrap">字号</span>
+                <input
+                  type="range"
+                  min={24}
+                  max={100}
+                  step={2}
+                  value={fontSize}
+                  onChange={(e) => setFontSize(Number(e.target.value))}
+                  className="flex-1 h-1.5 appearance-none bg-muted rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:cursor-pointer"
+                />
+                <span className="text-xs text-muted-foreground w-8 text-right">{fontSize}</span>
+              </div>
+            )}
+
+            {/* Text Preview + Editable + Text Style Buttons */}
             {displayText && !isTranscribing && (
-              <div className="relative px-4 py-3 rounded-xl bg-card border border-border/50">
+              <div className="space-y-3 px-4 py-3 rounded-xl bg-card border border-border/50">
+                {/* Text content with edit button */}
                 <div className="flex items-start gap-2">
                   <Sparkles className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                   {isEditing ? (
@@ -934,44 +982,42 @@ export default function PlogApp() {
                     </button>
                   )}
                 </div>
-                {rawText && !isPolishing && (
-                  <details className="mt-2">
+
+                {/* Raw text hint (only when polished) */}
+                {rawText && textStyle && !isPolishing && currentImage?.polishedText !== currentImage?.text && (
+                  <details>
                     <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground">
                       查看原始文字
                     </summary>
                     <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{rawText}</p>
                   </details>
                 )}
+
+                {/* Text Style Selector - inside the text module */}
+                <div>
+                  <p className="text-xs text-muted-foreground font-medium mb-1.5">文本风格</p>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {TEXT_STYLES.map((s) => {
+                      const isActive = textStyle === s.key;
+                      return (
+                        <button
+                          key={s.key}
+                          onClick={() => handleTextStyleChange(s.key)}
+                          disabled={isPolishing || isTranscribing}
+                          className={`
+                            flex items-center justify-center py-2 px-1 rounded-lg border-2 transition-morandi text-xs
+                            disabled:opacity-50 disabled:cursor-not-allowed
+                            ${isActive ? "border-primary bg-primary/10 text-foreground font-medium" : "border-transparent bg-muted/30 text-muted-foreground hover:bg-muted/50 hover:text-foreground"}
+                          `}
+                        >
+                          {s.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             )}
-
-            {/* Text Style Selector */}
-            <div className="space-y-2">
-              <p className="text-xs text-muted-foreground font-medium">文本风格</p>
-              <div className="grid grid-cols-4 gap-2">
-                {TEXT_STYLES.map((s) => {
-                  const isActive = textStyle === s.key;
-                  return (
-                    <button
-                      key={s.key}
-                      onClick={() => handleTextStyleChange(s.key)}
-                      disabled={isPolishing || isTranscribing}
-                      className={`
-                        flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border-2 transition-morandi
-                        disabled:opacity-50 disabled:cursor-not-allowed
-                        ${isActive ? "border-primary bg-primary/10 shadow-sm" : "border-transparent bg-card hover:bg-muted/50"}
-                      `}
-                    >
-                      <span className="text-lg">{s.emoji}</span>
-                      <span className={`text-xs ${isActive ? "text-foreground font-medium" : "text-muted-foreground"}`}>
-                        {s.name}
-                      </span>
-                      {isActive && <Check className="w-3 h-3 text-primary" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
 
             {/* Font Style Selector */}
             <div className="space-y-2">
@@ -985,15 +1031,16 @@ export default function PlogApp() {
                       key={key}
                       onClick={() => setFontStyle(key)}
                       className={`
-                        flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl border-2 transition-morandi
+                        flex items-center justify-center py-3 px-2 rounded-xl border-2 transition-morandi
                         ${isActive ? "border-primary bg-primary/10 shadow-sm" : "border-transparent bg-card hover:bg-muted/50"}
                       `}
                     >
-                      <span className="text-lg">{config.emoji}</span>
-                      <span className={`text-xs ${isActive ? "text-foreground font-medium" : "text-muted-foreground"}`}>
+                      <span
+                        className={`text-sm ${isActive ? "text-foreground font-medium" : "text-muted-foreground"} ${config.cssClass}`}
+                        style={{ fontFamily: `"${config.canvasFont}", sans-serif` }}
+                      >
                         {config.name}
                       </span>
-                      {isActive && <Check className="w-3 h-3 text-primary" />}
                     </button>
                   );
                 })}
@@ -1003,7 +1050,7 @@ export default function PlogApp() {
             {/* Save Button */}
             <Button
               onClick={handleSave}
-              disabled={isSaving || !currentImage?.polishedText}
+              disabled={isSaving || !(currentImage?.polishedText || currentImage?.text)}
               className="w-full py-6 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm gap-2 shadow-md disabled:opacity-50"
             >
               {isSaving ? (
@@ -1022,7 +1069,7 @@ export default function PlogApp() {
             {!displayText && !isTranscribing && !isPolishing && (
               <div className="text-center py-4">
                 <p className="text-sm text-muted-foreground">点击麦克风图标，为这张照片录制一段话</p>
-                <p className="text-xs text-muted-foreground/60 mt-1">AI 将帮你润色并排版在图片上</p>
+                <p className="text-xs text-muted-foreground/60 mt-1">AI 将识别语音并排版在图片上</p>
               </div>
             )}
           </>
