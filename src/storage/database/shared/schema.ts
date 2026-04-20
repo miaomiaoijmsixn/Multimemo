@@ -16,7 +16,9 @@ export const plogs = pgTable(
     audio_key: varchar("audio_key", { length: 512 }),
     raw_text: text("raw_text"),
     polished_text: text("polished_text"),
-    style: varchar("style", { length: 20 }).notNull().default("playful"),
+    style: varchar("style", { length: 20 }).notNull().default("cute"),
+    font_style: varchar("font_style", { length: 20 }).notNull().default("literary"),
+    emotion: varchar("emotion", { length: 20 }),
     created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [

@@ -1,29 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
 import { LLMClient, Config, HeaderUtils } from "coze-coding-dev-sdk";
 
-const STYLE_PROMPTS: Record<string, string> = {
-  playful: `你是一个帮助用户写图片日记的文案助手。用户会对一张照片录音，你需要将语音转写的原始文字进行润色。
+/* ── 文本风格提示词（按顺序：萌萌哒、搞笑女、淡淡的、文艺b） ── */
+
+const TEXT_STYLE_PROMPTS: Record<string, string> = {
+  cute: `你是一个帮助用户写图片日记的文案助手。用户会对一张照片录音，你需要将语音转写的原始文字进行润色。
 风格要求：萌系可爱风格，可适当使用颜文字。
 输出要求：
 1. 修正语音识别的错误和口语化表达
 2. 每个句子都要另起一行，每行不超过16字
 2. 只输出润色后的文字，不要任何解释或前缀`,
 
-  literary: `你是一个帮助用户写图片日记的文案助手。用户会对一张照片录音，你需要将语音转写的原始文字进行润色。
-风格要求：余秀华现代诗风格，长短句穿插
+  funny: `你是一个帮助用户写图片日记的文案助手。用户会对一张照片录音，你需要将语音转写的原始文字进行润色。
+风格要求：网感无厘头抽象风格，语调带点吐槽感、自嘲、用搞笑消解负面情绪，适当加入网感梗、谐音梗，一本正经的胡说八道
 输出要求：
 1. 修正语音识别的错误和口语化表达
 2. 每个句子都要另起一行，每行不超过16字
 2. 只输出润色后的文字，不要任何解释或前缀`,
 
-  modern: `你是一个帮助用户写图片日记的文案助手。用户会对一张照片录音，你需要将语音转写的原始文字进行润色。
+  light: `你是一个帮助用户写图片日记的文案助手。用户会对一张照片录音，你需要将语音转写的原始文字进行润色。
 风格要求：简约现代风格。语言简洁有力、直白表达，去掉多余修饰，像社交媒体的精炼文案。
 输出要求：
 1. 修正语音识别的错误和口语化表达
 2. 每个句子都要另起一行，每行不过12字
 2. 只输出润色后的文字，不要任何解释或前缀`,
 
-  vintage: `你是一个帮助用户写图片日记的文案助手。用户会对一张照片录音，你需要将语音转写的原始文字进行润色。
+  literary: `你是一个帮助用户写图片日记的文案助手。用户会对一张照片录音，你需要将语音转写的原始文字进行润色。
 风格要求：郭敬明文艺风，善用意象、情感和心理感受描写细腻。
 输出要求：
 1. 修正语音识别的错误和口语化表达
@@ -33,7 +35,7 @@ const STYLE_PROMPTS: Record<string, string> = {
 
 export async function POST(request: NextRequest) {
   try {
-    const { text, style = "playful" } = await request.json();
+    const { text, style = "cute" } = await request.json();
 
     if (!text || !text.trim()) {
       return NextResponse.json(
@@ -46,8 +48,7 @@ export async function POST(request: NextRequest) {
     const config = new Config();
     const client = new LLMClient(config, customHeaders);
 
-    const systemPrompt =
-      STYLE_PROMPTS[style] || STYLE_PROMPTS.playful;
+    const systemPrompt = TEXT_STYLE_PROMPTS[style] || TEXT_STYLE_PROMPTS.cute;
 
     const messages = [
       { role: "system" as const, content: systemPrompt },
@@ -68,8 +69,9 @@ export async function POST(request: NextRequest) {
           });
 
           for await (const chunk of llmStream) {
-            if (chunk.content) {
-              const data = chunk.content.toString();
+            const content = chunk.content;
+            if (content) {
+              const data = typeof content === "string" ? content : String(content);
               controller.enqueue(
                 encoder.encode(`data: ${JSON.stringify({ text: data })}\n\n`)
               );

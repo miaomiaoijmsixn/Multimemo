@@ -18,31 +18,32 @@ Plog（图片日记）制作网站，核心流程：上传多图 → 录音 → 
 ## 目录结构
 
 ```
-├── public/                    # 静态资源
-├── scripts/                   # 构建与启动脚本
+├── public/
+│   ├── fonts/                  # 自定义字体 (字制区喜脉喜欢体、今年也要加油鸭)
+│   └── diary-icon.png          # 2.5D日记本图标
 ├── src/
 │   ├── app/
-│   │   ├── page.tsx           # 首页（渲染 PlogApp）
-│   │   ├── memories/          # 「我的记忆」页面
-│   │   │   └── page.tsx       # 卡片式展示已保存 Plog + 音频播放
-│   │   ├── layout.tsx         # 全局布局
-│   │   ├── globals.css        # Morandi 主题 + 自定义动画
+│   │   ├── page.tsx            # 首页 - 我的回忆（时间轴+上传入口）
+│   │   ├── create/
+│   │   │   └── page.tsx        # Plog制作页（渲染 PlogApp）
+│   │   ├── layout.tsx          # 全局布局
+│   │   ├── globals.css         # Morandi 主题 + 自定义动画 + @font-face
 │   │   └── api/
-│   │       ├── transcribe/    # ASR 语音转文字（POST base64/URL）
-│   │       ├── polish/        # LLM 文本润色（SSE 流式）
-│   │       ├── save-plog/     # 图片+音频上传 S3 + 元数据存 Supabase
-│   │       └── plogs/         # GET 列表 + DELETE 删除
+│   │       ├── transcribe/     # ASR 语音转文字（POST base64/URL）
+│   │       ├── polish/         # LLM 文本润色（SSE 流式，4种文本风格）
+│   │       ├── emotion/        # LLM 情绪标签生成（POST text → emotion）
+│   │       ├── save-plog/      # 图片+音频上传 S3 + 元数据存 Supabase
+│   │       └── plogs/          # GET 列表 + DELETE 删除
 │   ├── components/
-│   │   ├── PlogApp.tsx        # 核心客户端组件（图片/录音/Canvas/风格/导航）
-│   │   └── ui/                # Shadcn UI 组件库
+│   │   ├── PlogApp.tsx         # 核心客户端组件（图片/录音/Canvas/风格/拖拽）
+│   │   └── ui/                 # Shadcn UI 组件库
 │   ├── storage/
 │   │   └── database/
-│   │       ├── shared/schema.ts  # plogs 表定义 (Drizzle ORM)
+│   │       ├── shared/schema.ts   # plogs 表定义 (Drizzle ORM)
 │   │       └── supabase-client.ts
 │   ├── hooks/
-│   ├── lib/
-│   │   └── utils.ts
-│   └── server.ts
+│   └── lib/
+│       └── utils.ts
 ├── next.config.ts
 ├── package.json
 └── tsconfig.json
@@ -50,35 +51,62 @@ Plog（图片日记）制作网站，核心流程：上传多图 → 录音 → 
 
 ## 核心功能模块
 
+### 首页 - 我的回忆 (`src/app/page.tsx`)
+
+- **上传记忆入口**: 顶部2.5D日记本图标按钮，点击上传照片跳转至制作页
+- **时间轴展示**: 按日维度纵向排列，每日照片横向轮播
+- **年月筛选**: Header 右侧筛选组件，点击跳转到对应月份
+- **情绪标签**: 每张卡片左上角显示AI生成的情绪标签（≤5字）
+- **音频播放**: 点击卡片播放按钮播放录音
+- **删除**: 支持删除记录（同时删除 S3 文件和数据库记录）
+
 ### PlogApp 组件 (`src/components/PlogApp.tsx`)
 
 - **图片管理**: 多图上传、缩略图切换、删除、导航
 - **录音**: MediaRecorder API → WAV 格式转换 → ASR 转文字
-- **AI 润色**: LLM SSE 流式输出，4 种风格（童趣手写/文艺清新/简约现代/复古胶片）
-- **Canvas 渲染**: 图片 + 文字叠加，支持 Google Fonts（ZCOOL KuaiLe / Noto Serif SC 等）
-- **保存下载**: Canvas 导出 PNG → S3 上传(图片+音频) → Supabase 存元数据 → fetch+blob 下载
-
-### 我的记忆页面 (`src/app/memories/page.tsx`)
-
-- **列表展示**: 从 `/api/plogs` 获取已保存 Plog，卡片式布局
-- **音频播放**: 点击卡片右下角播放按钮播放录音，带播放状态指示
-- **删除**: 支持删除记录（同时删除 S3 文件和数据库记录）
-- **导航**: 返回首页按钮，首页 Header 有入口跳转到记忆页
+- **文本风格**: 萌萌哒/搞笑女/淡淡的/文艺b（4种润色风格，对应原4种提示词）
+- **字体风格**: 文艺(字制区喜脉喜欢体)/可爱(今年也要加油鸭)/古典(宋体)/现代(微软雅黑light)
+- **文本编辑**: 用户可在生成文案基础上直接编辑修改
+- **文本拖拽**: Canvas上拖拽移动文字位置
+- **AI 润色**: LLM SSE 流式输出，修复了双击bug（直接传新style而非依赖stale state）
+- **Canvas 渲染**: 图片 + 文字叠加，无背景色，文字阴影保可读
+- **保存下载**: Canvas 导出 PNG → S3 上传(图片+音频) → 生成情绪标签 → Supabase 存元数据 → fetch+blob 下载
 
 ### API 路由
 
 | 路由 | 方法 | 功能 |
 |------|------|------|
 | `/api/transcribe` | POST | 语音转文字（ASRClient, 支持 base64/URL） |
-| `/api/polish` | POST | 文本润色（LLMClient, SSE 流式, 4 种风格 prompt） |
+| `/api/polish` | POST | 文本润色（LLMClient, SSE 流式, 4种文本风格: cute/funny/light/literary） |
+| `/api/emotion` | POST | 情绪标签生成（LLMClient.invoke, 返回≤5字情绪标签） |
 | `/api/save-plog` | POST | 图片+音频上传 S3 + 元数据写入 Supabase |
-| `/api/plogs` | GET | 获取已保存 Plog 列表（含签名 URL） |
+| `/api/plogs` | GET | 获取已保存 Plog 列表（含签名 URL + emotion + fontStyle） |
 | `/api/plogs` | DELETE | 删除 Plog 记录 + S3 文件 |
+
+### 数据库字段 (plogs 表)
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | varchar(36) | UUID 主键 |
+| image_key | varchar(512) | S3 图片 key |
+| audio_key | varchar(512) | S3 音频 key (可空) |
+| raw_text | text | 语音转写原文 |
+| polished_text | text | AI 润色后文案 |
+| style | varchar(20) | 文本风格 (cute/funny/light/literary) |
+| font_style | varchar(20) | 字体风格 (literary/cute/classic/modern) |
+| emotion | varchar(20) | 情绪标签 (可空) |
+| created_at | timestamp | 创建时间 |
+
+### 自定义字体
+
+- **字制区喜脉喜欢体**: `/public/fonts/ZiZhiQuXiMaiXiHuanTi.ttf` (文艺风格)
+- **今年也要加油鸭**: `/public/fonts/JinNianYeYaoJiaYouYa.ttf` (可爱风格)
+- 通过 globals.css @font-face 注册，Canvas 通过 font name 引用
 
 ### UI 主题
 
 - 莫兰迪色系（低饱和暖色调）
-- 4 种文字风格对应不同字体/颜色/背景渐变
+- Canvas 文字：无背景色，50px字号，按字体风格配色+阴影
 - 圆角、阴影、毛玻璃等极简设计元素
 
 ## 包管理规范
@@ -112,4 +140,11 @@ Plog（图片日记）制作网站，核心流程：上传多图 → 录音 → 
 ### Canvas 字体加载
 
 - Google Fonts 通过 globals.css @import 加载（使用 .cn 域名）
+- 自定义字体通过 @font-face 在 globals.css 注册
 - Canvas 渲染前需等待 `document.fonts.ready`
+
+### LLMClient 使用注意
+
+- `client.stream()` 返回 AsyncGenerator，用于 SSE 流式输出
+- `client.invoke()` 返回 `Promise<LLMResponse>`，用于非流式调用
+- 无 `client.chat()` 方法

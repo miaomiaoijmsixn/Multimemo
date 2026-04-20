@@ -10,6 +10,8 @@ export async function POST(request: NextRequest) {
       rawText,
       polishedText,
       style,
+      fontStyle,
+      emotion,
     } = await request.json();
 
     if (!imageBase64) {
@@ -63,7 +65,9 @@ export async function POST(request: NextRequest) {
         audio_key: audioKey,
         raw_text: rawText || null,
         polished_text: polishedText || null,
-        style: style || "playful",
+        style: style || "cute",
+        font_style: fontStyle || "literary",
+        emotion: emotion || null,
       })
       .select("id")
       .single();

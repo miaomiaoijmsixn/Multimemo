@@ -7,7 +7,7 @@ export async function GET(request: NextRequest) {
     const client = getSupabaseClient();
     const { data, error } = await client
       .from("plogs")
-      .select("id, image_key, audio_key, raw_text, polished_text, style, created_at")
+      .select("id, image_key, audio_key, raw_text, polished_text, style, font_style, emotion, created_at")
       .order("created_at", { ascending: false })
       .limit(100);
 
@@ -46,6 +46,8 @@ export async function GET(request: NextRequest) {
           rawText: item.raw_text,
           polishedText: item.polished_text,
           style: item.style,
+          fontStyle: item.font_style,
+          emotion: item.emotion,
           createdAt: item.created_at,
         };
       })
