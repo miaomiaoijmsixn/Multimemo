@@ -47,9 +47,9 @@ interface FontConfig {
 /* ──────────────── Text Style Definitions ──────────────── */
 
 const TEXT_STYLES: { key: TextStyle; name: string }[] = [
+  { key: "light", name: "淡淡的" },
   { key: "cute", name: "萌萌哒" },
   { key: "funny", name: "搞笑女" },
-  { key: "light", name: "淡淡的" },
   { key: "literary", name: "文艺b" },
 ];
 
@@ -199,7 +199,7 @@ function wrapText(
 export default function PlogApp() {
   const [images, setImages] = useState<ImageItem[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [textStyle, setTextStyle] = useState<TextStyle | null>(null); // null = no polish yet
+  const [textStyle, setTextStyle] = useState<TextStyle>("light"); // default to 淡淡的
   const [fontStyle, setFontStyle] = useState<FontStyle>("literary");
   const [fontSize, setFontSize] = useState(FONT_SIZE); // user-adjustable font size
   const [isRecording, setIsRecording] = useState(false);
@@ -324,7 +324,10 @@ export default function PlogApp() {
     ctx.shadowOffsetY = Math.round(2 * scale);
 
     lines.forEach((line, i) => {
-      const x = padding + offsetX;
+      // Center each line horizontally, then apply offset
+      const lineWidth = ctx.measureText(line).width;
+      const centeredX = (w - lineWidth) / 2 + offsetX;
+      const x = Math.max(0, Math.min(w - lineWidth, centeredX));
       const y = textStartY + i * lineHeightPx;
       ctx.fillText(line, x, y);
     });
@@ -355,10 +358,12 @@ export default function PlogApp() {
     if (!isDragging || !currentImage) return;
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
+    // dx/dy: how far the pointer moved as fraction of canvas display size
+    // Multiply by 3 to allow full-range dragging across the image
     const dx = (e.clientX - dragStartRef.current.x) / rect.width;
     const dy = (e.clientY - dragStartRef.current.y) / rect.height;
-    const newOffsetX = Math.max(-1, Math.min(1, dragStartRef.current.offsetX + dx * 2));
-    const newOffsetY = Math.max(-1, Math.min(1, dragStartRef.current.offsetY + dy * 2));
+    const newOffsetX = Math.max(-1, Math.min(1, dragStartRef.current.offsetX + dx * 3));
+    const newOffsetY = Math.max(-1, Math.min(1, dragStartRef.current.offsetY + dy * 3));
 
     setImages((prev) => {
       const updated = [...prev];
@@ -499,52 +504,7 @@ export default function PlogApp() {
     }
   }, [isRecording]);
 
-  /* ──── Transcribe Audio ──── */
-  const transcribeAudio = useCallback(
-    async (blob: Blob) => {
-      setIsTranscribing(true);
-      setRawText("");
-
-      try {
-        const wavBlob = await convertToWav(blob);
-        const base64 = await blobToBase64(wavBlob);
-
-        const res = await fetch("/api/transcribe", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ audioBase64: base64 }),
-        });
-
-        if (!res.ok) {
-          const err = await res.json();
-          throw new Error(err.error || "语音识别失败");
-        }
-
-        const data = await res.json();
-        const transcribed = data.text || "";
-        setRawText(transcribed);
-
-        setImages((prev) => {
-          const updated = [...prev];
-          if (updated[currentIndex]) {
-            // Set text as both raw and polishedText (display raw by default)
-            updated[currentIndex] = { ...updated[currentIndex], text: transcribed, polishedText: transcribed };
-          }
-          return updated;
-        });
-
-        // Do NOT auto-polish; user must click a text style to trigger polish
-      } catch (err) {
-        console.error("Transcription error:", err);
-        setErrorMessage(err instanceof Error ? err.message : "语音识别失败，请重试");
-      } finally {
-        setIsTranscribing(false);
-      }
-    },
-    [currentIndex]
-  );
-
-  /* ──── Polish Text with LLM (Streaming) ──── */
+  /* ──── Polish Text (SSE streaming) ──── */
   const polishText = useCallback(
     async (text: string, style: TextStyle) => {
       setIsPolishing(true);
@@ -612,6 +572,55 @@ export default function PlogApp() {
     [currentIndex]
   );
 
+  /* ──── Transcribe Audio ──── */
+  const transcribeAudio = useCallback(
+    async (blob: Blob) => {
+      setIsTranscribing(true);
+      setRawText("");
+
+      try {
+        const wavBlob = await convertToWav(blob);
+        const base64 = await blobToBase64(wavBlob);
+
+        const res = await fetch("/api/transcribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ audioBase64: base64 }),
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || "语音识别失败");
+        }
+
+        const data = await res.json();
+        const transcribed = data.text || "";
+        setRawText(transcribed);
+
+        setImages((prev) => {
+          const updated = [...prev];
+          if (updated[currentIndex]) {
+            updated[currentIndex] = { ...updated[currentIndex], text: transcribed };
+          }
+          return updated;
+        });
+
+        // Auto-polish with default "淡淡的" style after transcription
+        if (transcribed.trim()) {
+          setTextStyle("light");
+          await polishText(transcribed, "light");
+        }
+      } catch (err) {
+        console.error("Transcription error:", err);
+        setErrorMessage(err instanceof Error ? err.message : "语音识别失败，请重试");
+      } finally {
+        setIsTranscribing(false);
+      }
+    },
+    [currentIndex, polishText]
+  );
+
+  /* ──── Polish Text with LLM (Streaming) ──── */
   /* ──── Handle text style change ──── */
   const handleTextStyleChange = useCallback(
     (style: TextStyle) => {
@@ -699,7 +708,7 @@ export default function PlogApp() {
           audioBase64,
           rawText: currentImage.text,
           polishedText: currentImage.polishedText,
-          style: textStyle || "cute",
+          style: textStyle,
           fontStyle,
           emotion,
         }),
@@ -929,26 +938,12 @@ export default function PlogApp() {
               </div>
             )}
 
-            {/* Font size slider */}
-            {(currentImage?.polishedText || currentImage?.text) && !isTranscribing && (
-              <div className="flex items-center gap-3 px-4 py-2 rounded-xl bg-card border border-border/50">
-                <span className="text-xs text-muted-foreground whitespace-nowrap">字号</span>
-                <input
-                  type="range"
-                  min={24}
-                  max={100}
-                  step={2}
-                  value={fontSize}
-                  onChange={(e) => setFontSize(Number(e.target.value))}
-                  className="flex-1 h-1.5 appearance-none bg-muted rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:cursor-pointer"
-                />
-                <span className="text-xs text-muted-foreground w-8 text-right">{fontSize}</span>
-              </div>
-            )}
-
-            {/* Text Preview + Editable + Text Style Buttons */}
+            {/* 文案编辑 Module */}
             {displayText && !isTranscribing && (
               <div className="space-y-3 px-4 py-3 rounded-xl bg-card border border-border/50">
+                {/* Module title */}
+                <p className="text-xs text-muted-foreground font-semibold tracking-wide">文案编辑</p>
+
                 {/* Text content with edit button */}
                 <div className="flex items-start gap-2">
                   <Sparkles className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
@@ -984,7 +979,7 @@ export default function PlogApp() {
                 </div>
 
                 {/* Raw text hint (only when polished) */}
-                {rawText && textStyle && !isPolishing && currentImage?.polishedText !== currentImage?.text && (
+                {rawText && !isPolishing && currentImage?.polishedText !== currentImage?.text && (
                   <details>
                     <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground">
                       查看原始文字
@@ -1019,9 +1014,11 @@ export default function PlogApp() {
               </div>
             )}
 
-            {/* Font Style Selector */}
-            <div className="space-y-2">
-              <p className="text-xs text-muted-foreground font-medium">字体风格</p>
+            {/* 字体设计 Module (font style + font size combined) */}
+            <div className="space-y-3 px-4 py-3 rounded-xl bg-card border border-border/50">
+              <p className="text-xs text-muted-foreground font-semibold tracking-wide">字体设计</p>
+
+              {/* Font style buttons */}
               <div className="grid grid-cols-4 gap-2">
                 {FONT_KEYS.map((key) => {
                   const config = FONT_CONFIGS[key];
@@ -1032,7 +1029,7 @@ export default function PlogApp() {
                       onClick={() => setFontStyle(key)}
                       className={`
                         flex items-center justify-center py-3 px-2 rounded-xl border-2 transition-morandi
-                        ${isActive ? "border-primary bg-primary/10 shadow-sm" : "border-transparent bg-card hover:bg-muted/50"}
+                        ${isActive ? "border-primary bg-primary/10 shadow-sm" : "border-transparent bg-muted/30 hover:bg-muted/50"}
                       `}
                     >
                       <span
@@ -1044,6 +1041,21 @@ export default function PlogApp() {
                     </button>
                   );
                 })}
+              </div>
+
+              {/* Font size slider */}
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-muted-foreground whitespace-nowrap">字号</span>
+                <input
+                  type="range"
+                  min={24}
+                  max={100}
+                  step={2}
+                  value={fontSize}
+                  onChange={(e) => setFontSize(Number(e.target.value))}
+                  className="flex-1 h-1.5 appearance-none bg-muted rounded-full outline-none [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:cursor-pointer"
+                />
+                <span className="text-xs text-muted-foreground w-8 text-right">{fontSize}</span>
               </div>
             </div>
 
