@@ -506,7 +506,7 @@ function PlogCard(
     return (
         <div
             className="rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-morandi group">
-            {/* Image area with progressive blur overlay */}
+            {/* Image area - fully visible, no overlay */}
             <div
                 className="relative aspect-[4/3] overflow-hidden bg-muted/20 cursor-pointer"
                 onClick={() => onPreview(plog)}>
@@ -515,69 +515,6 @@ function PlogCard(
                     alt="Plog"
                     className="w-full h-full object-cover"
                     loading="lazy" />
-                {/* Progressive blur overlay - bottom gradient with blur effect */}
-                <div
-                    className="absolute inset-0"
-                    style={{
-                        background: "linear-gradient(to bottom, transparent 30%, rgba(0,0,0,0.15) 55%, rgba(0,0,0,0.55) 100%)",
-                    }}
-                />
-                {/* Frosted glass info area at bottom */}
-                <div
-                    className="absolute bottom-0 left-0 right-0 p-3"
-                    style={{
-                        background: "linear-gradient(to bottom, rgba(255,255,255,0.0) 0%, rgba(255,255,255,0.55) 40%, rgba(255,255,255,0.72) 100%)",
-                        backdropFilter: "blur(12px)",
-                        WebkitBackdropFilter: "blur(12px)",
-                    }}
-                >
-                    {/* Emotion tag + time row */}
-                    <div className="flex items-center gap-1.5">
-                        {plog.emotion && <span
-                            className="px-1.5 py-0.5 rounded-full bg-black/10 text-[10px] text-foreground/80 font-medium"
-                            style={{
-                                fontFamily: "\"Noto Serif SC\", serif"
-                            }}>
-                            {plog.emotion}
-                        </span>}
-                        {showTime && <span
-                            className="text-[10px] text-foreground/50 flex items-center gap-0.5"
-                            style={{
-                                fontFamily: "\"Noto Serif SC\", serif"
-                            }}>
-                            <Clock className="w-2 h-2" />
-                            {formatDateShort(plog.createdAt)}
-                        </span>}
-                        <div className="flex-1" />
-                        {/* Audio play button */}
-                        {plog.audioUrl && <button
-                            onClick={e => {
-                                e.stopPropagation();
-                                onPlay(plog);
-                            }}
-                            className={`w-7 h-7 rounded-full flex items-center justify-center transition-morandi ${isPlaying ? "bg-primary text-primary-foreground scale-110 shadow-md" : "bg-black/10 text-foreground/70 hover:bg-black/20"}`}>
-                            {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 ml-[1px]" />}
-                        </button>}
-                        {/* Delete button */}
-                        <button
-                            onClick={e => {
-                                e.stopPropagation();
-                                onDelete(plog.id);
-                            }}
-                            disabled={isDeleting}
-                            className="w-7 h-7 rounded-full flex items-center justify-center text-foreground/30 hover:text-destructive hover:bg-destructive/10 transition-morandi disabled:opacity-50">
-                            {isDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
-                        </button>
-                    </div>
-                    {/* Polished text preview */}
-                    {plog.polishedText && <p
-                        className="text-xs text-foreground/75 line-clamp-2 leading-relaxed mt-1"
-                        style={{
-                            fontFamily: "\"Noto Sans SC\", sans-serif"
-                        }}>
-                        {plog.polishedText}
-                    </p>}
-                </div>
                 {/* Playing indicator */}
                 {isPlaying && <div
                     className="absolute top-2 left-2 flex items-center gap-1 px-2 py-1 rounded-full bg-primary/90 text-primary-foreground text-xs">
@@ -590,6 +527,62 @@ function PlogCard(
                             className="w-0.5 h-2.5 bg-primary-foreground rounded-full animate-pulse [animation-delay:0.3s]" />
                     </span>
                 </div>}
+            </div>
+            {/* Frosted glass info area below the image */}
+            <div
+                className="p-3"
+                style={{
+                    background: "linear-gradient(to bottom, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.85) 100%)",
+                    backdropFilter: "blur(16px)",
+                    WebkitBackdropFilter: "blur(16px)",
+                }}
+            >
+                {/* Emotion tag + time row */}
+                <div className="flex items-center gap-1.5">
+                    {plog.emotion && <span
+                        className="px-1.5 py-0.5 rounded-full bg-black/10 text-[10px] text-foreground/80 font-medium"
+                        style={{
+                            fontFamily: "\"Noto Serif SC\", serif"
+                        }}>
+                        {plog.emotion}
+                    </span>}
+                    {showTime && <span
+                        className="text-[10px] text-foreground/50 flex items-center gap-0.5"
+                        style={{
+                            fontFamily: "\"Noto Serif SC\", serif"
+                        }}>
+                        <Clock className="w-2 h-2" />
+                        {formatDateShort(plog.createdAt)}
+                    </span>}
+                    <div className="flex-1" />
+                    {/* Audio play button */}
+                    {plog.audioUrl && <button
+                        onClick={e => {
+                            e.stopPropagation();
+                            onPlay(plog);
+                        }}
+                        className={`w-7 h-7 rounded-full flex items-center justify-center transition-morandi ${isPlaying ? "bg-primary text-primary-foreground scale-110 shadow-md" : "bg-black/10 text-foreground/70 hover:bg-black/20"}`}>
+                        {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 ml-[1px]" />}
+                    </button>}
+                    {/* Delete button */}
+                    <button
+                        onClick={e => {
+                            e.stopPropagation();
+                            onDelete(plog.id);
+                        }}
+                        disabled={isDeleting}
+                        className="w-7 h-7 rounded-full flex items-center justify-center text-foreground/30 hover:text-destructive hover:bg-destructive/10 transition-morandi disabled:opacity-50">
+                        {isDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
+                    </button>
+                </div>
+                {/* Polished text preview */}
+                {plog.polishedText && <p
+                    className="text-xs text-foreground/75 line-clamp-2 leading-relaxed mt-1"
+                    style={{
+                        fontFamily: "\"Noto Sans SC\", sans-serif"
+                    }}>
+                    {plog.polishedText}
+                </p>}
             </div>
         </div>
     );
