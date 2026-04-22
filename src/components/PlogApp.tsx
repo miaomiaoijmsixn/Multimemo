@@ -62,7 +62,7 @@ const TEXT_STYLES: {
 const FONT_CONFIGS: Record<FontStyle, FontConfig> = {
     literary: {
         name: "文艺",
-        canvasFont: "ZiZhiQuXiMaiXiHuanTi",
+        canvasFont: "PingFangSaTuoTi",
         cssClass: "font-[var(--font-literary)]",
         textColor: "#F5F0E8",
         shadowColor: "rgba(40,30,20,0.55)",
@@ -97,7 +97,7 @@ const FONT_CONFIGS: Record<FontStyle, FontConfig> = {
     }
 };
 
-const FONT_SIZE = 50;
+const FONT_SIZE = 120;
 const LINE_HEIGHT = 1.55;
 const TEXT_PADDING = 40;
 const FONT_KEYS: FontStyle[] = ["literary", "cute", "retro", "minimal"];
@@ -242,6 +242,7 @@ export default function PlogApp() {
     const [isTranscribing, setIsTranscribing] = useState(false);
     const [isPolishing, setIsPolishing] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
+    const [showSaveToast, setShowSaveToast] = useState(false);
     const [rawText, setRawText] = useState("");
     const [streamingText, setStreamingText] = useState("");
     const [showUploadHint, setShowUploadHint] = useState(true);
@@ -394,6 +395,9 @@ export default function PlogApp() {
         if (!hasText)
             return;
 
+        // Prevent page scrolling when dragging text on mobile
+        e.preventDefault();
+
         setIsDragging(true);
         const rect = canvasRef.current?.getBoundingClientRect();
 
@@ -414,6 +418,9 @@ export default function PlogApp() {
         if (!isDragging || !currentImage)
             return;
 
+        // Prevent page scrolling while dragging
+        e.preventDefault();
+
         const rect = canvasRef.current?.getBoundingClientRect();
 
         if (!rect)
@@ -423,6 +430,58 @@ export default function PlogApp() {
         const dy = (e.clientY - dragStartRef.current.y) / rect.height;
         const newOffsetX = Math.max(-1, Math.min(1, dragStartRef.current.offsetX + dx * 3));
         const newOffsetY = Math.max(-1, Math.min(1, dragStartRef.current.offsetY + dy * 3));
+
+        // Direct canvas redraw for smooth real-time feedback (skip React re-render)
+        const canvas = canvasRef.current;
+        if (canvas) {
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+                const img = new Image();
+                img.src = currentImage.url;
+                const w = canvas.width;
+                const h = canvas.height;
+                // Clear and redraw with new offset
+                ctx.clearRect(0, 0, w, h);
+                if (img.complete && img.naturalWidth > 0) {
+                    ctx.drawImage(img, 0, 0, w, h);
+                }
+                const displayText = currentImage.polishedText || currentImage.text || "";
+                if (displayText) {
+                    const config = FONT_CONFIGS[fontStyle];
+                    const color = fontColor || config.textColor;
+                    const size = fontSize;
+                    ctx.font = `${size}px ${config.canvasFont}`;
+                    ctx.textAlign = "center";
+                    ctx.shadowColor = "rgba(0,0,0,0.5)";
+                    ctx.shadowBlur = 4;
+                    ctx.shadowOffsetX = 1;
+                    ctx.shadowOffsetY = 1;
+                    ctx.fillStyle = color;
+                    const padding = 40;
+                    const maxW = w - padding * 2;
+                    const lines: string[] = [];
+                    for (const line of displayText.split("\n")) {
+                        let cur = "";
+                        for (const ch of line) {
+                            if (ctx.measureText(cur + ch).width > maxW) {
+                                lines.push(cur);
+                                cur = ch;
+                            } else {
+                                cur += ch;
+                            }
+                        }
+                        lines.push(cur);
+                    }
+                    const lineH = size * 1.6;
+                    const totalH = lines.length * lineH;
+                    const startY = (h - totalH) / 2 + newOffsetY * (h * 0.3) + lineH / 2;
+                    const startX = w / 2 + newOffsetX * (w * 0.3);
+                    lines.forEach((line, i) => {
+                        ctx.fillText(line, startX, startY + i * lineH);
+                    });
+                }
+            }
+        }
 
         setImages(prev => {
             const updated = [...prev];
@@ -437,7 +496,7 @@ export default function PlogApp() {
 
             return updated;
         });
-    }, [isDragging, currentImage, currentIndex]);
+    }, [isDragging, currentImage, currentIndex, fontStyle, fontSize, fontColor]);
 
     const handlePointerUp = useCallback(() => {
         setIsDragging(false);
@@ -856,6 +915,8 @@ export default function PlogApp() {
             } catch {
                 setErrorMessage("保存失败，请重试");
             }
+            setShowSaveToast(true);
+            setTimeout(() => setShowSaveToast(false), 1000);
         } finally {
             setIsSaving(false);
         }
@@ -931,6 +992,7 @@ export default function PlogApp() {
                         <canvas
                             ref={canvasRef}
                             className={`w-full h-full object-contain ${currentImage?.polishedText || currentImage?.text ? "cursor-grab" : ""} ${isDragging ? "cursor-grabbing" : ""}`}
+                            style={{ touchAction: (currentImage?.polishedText || currentImage?.text) ? "none" : "auto" }}
                             onPointerDown={handlePointerDown}
                             onPointerMove={handlePointerMove}
                             onPointerUp={handlePointerUp}
@@ -1203,7 +1265,7 @@ export default function PlogApp() {
                         {isSaving ? <>
                             <Loader2 className="w-4 h-4 animate-spin" />保存中...
                                                                                                     </> : <>
-                            <Download className="w-4 h-4" />保存到相册
+                            <Download className="w-4 h-4" />保存
                                                                                                     </>}
                     </Button>
                     {!displayText && !isTranscribing && !isPolishing && <div className="text-center py-4">
@@ -1215,6 +1277,14 @@ export default function PlogApp() {
             <footer className="py-3 text-center">
                 <p className="text-xs text-muted-foreground/50">Plog · 用声音记录每一帧</p>
             </footer>
+            {/* Save success toast */}
+            {showSaveToast && <div
+                className="fixed inset-0 z-[999] flex items-center justify-center pointer-events-none">
+                <div
+                    className="px-6 py-3 rounded-2xl bg-foreground/80 backdrop-blur-sm text-background text-sm font-medium shadow-lg animate-[toastFadeInOut_1s_ease-in-out_forwards]">
+                    已同步到&quot;我的回忆&quot;啦✨
+                </div>
+            </div>}
         </div>
     );
 }

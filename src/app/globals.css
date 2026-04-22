@@ -2,7 +2,14 @@
 
 /* Custom uploaded fonts - WOFF2 with TTF fallback */
 @font-face {
-  font-family: 'ZiZhiQuXiMaiXiHuanTi';
+  font-family: 'PingFangSaTuoTi';
+  src: url('/fonts/PingFangSaTuoTi-2.woff2') format('woff2'),
+       url('/fonts/PingFangSaTuoTi-2.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
   src: url('/fonts/ZiZhiQuXiMaiXiHuanTi.woff2') format('woff2'),
        url('/fonts/ZiZhiQuXiMaiXiHuanTi.ttf') format('truetype');
   font-weight: normal;
@@ -78,7 +85,7 @@
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
     'Courier New', monospace;
   --font-playful: 'ZCOOL KuaiLe', 'Ma Shan Zheng', cursive;
-  --font-literary: 'ZiZhiQuXiMaiXiHuanTi', serif;
+  --font-literary: 'PingFangSaTuoTi', serif;
   --font-cute: 'JinNianYeYaoJiaYouYa', cursive;
   --font-retro: 'HuWenMingMingChaoTi', serif;
   --font-classic: 'Noto Serif SC', 'SimSun', serif;
@@ -179,6 +186,14 @@
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
+}
+
+/* Toast fade-in-out animation */
+@keyframes toastFadeInOut {
+  0% { opacity: 0; transform: scale(0.9); }
+  15% { opacity: 1; transform: scale(1); }
+  75% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.95); }
 }
 
 .animate-float {
