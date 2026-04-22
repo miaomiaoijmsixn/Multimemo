@@ -147,6 +147,7 @@ async function convertToWav(audioBlob: Blob): Promise<Blob> {
         const arrayBuffer = await audioBlob.arrayBuffer();
         const audioContext = new AudioContext();
         let audioBuffer: AudioBuffer;
+
         try {
             audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
         } catch (decodeErr) {
@@ -266,9 +267,9 @@ export default function PlogApp() {
     const currentImage = images[currentIndex] || null;
     const searchParams = useSearchParams();
 
-    // Preload all custom fonts on mount so Canvas and DOM rendering can use them immediately
     useEffect(() => {
         const fontNames = FONT_KEYS.map(key => FONT_CONFIGS[key].canvasFont);
+
         Promise.all(
             fontNames.map(name => document.fonts.load(`48px "${name}"`).catch(() => {}))
         ).then(() => setFontsLoaded(true));
@@ -321,21 +322,19 @@ export default function PlogApp() {
 
             img.onload = () => {
                 previewImageRef.current = img;
-
-                // Explicitly load the specific font before rendering Canvas
                 const fontConfig = FONT_CONFIGS[fontStyle];
+
                 document.fonts.load(`${fontSize}px "${fontConfig.canvasFont}"`).then(() => {
                     renderCanvas();
                 }).catch(() => {
-                    // Fallback: render anyway with whatever font is available
                     renderCanvas();
                 });
             };
 
-            // If image is already cached (complete), set ref and render
             if (img.complete && img.naturalWidth > 0) {
                 previewImageRef.current = img;
                 const fontConfig = FONT_CONFIGS[fontStyle];
+
                 document.fonts.load(`${fontSize}px "${fontConfig.canvasFont}"`).then(() => {
                     renderCanvas();
                 }).catch(() => {
@@ -419,9 +418,7 @@ export default function PlogApp() {
         if (!hasText)
             return;
 
-        // Prevent page scrolling when dragging text on mobile
         e.preventDefault();
-
         setIsDragging(true);
         const rect = canvasRef.current?.getBoundingClientRect();
 
@@ -442,9 +439,7 @@ export default function PlogApp() {
         if (!isDragging || !currentImage)
             return;
 
-        // Prevent page scrolling while dragging
         e.preventDefault();
-
         const rect = canvasRef.current?.getBoundingClientRect();
 
         if (!rect)
@@ -454,24 +449,20 @@ export default function PlogApp() {
         const dy = (e.clientY - dragStartRef.current.y) / rect.height;
         const newOffsetX = Math.max(-1, Math.min(1, dragStartRef.current.offsetX + dx * 3));
         const newOffsetY = Math.max(-1, Math.min(1, dragStartRef.current.offsetY + dy * 3));
-
-        // Direct canvas redraw for smooth real-time feedback (skip React re-render)
-        // Use the already-loaded previewImageRef to avoid image flickering
         const canvas = canvasRef.current;
         const img = previewImageRef.current;
+
         if (canvas && img && img.complete && img.naturalWidth > 0) {
-            const ctx = canvas.getContext('2d');
+            const ctx = canvas.getContext("2d");
+
             if (ctx) {
                 const w = canvas.width;
                 const h = canvas.height;
-
-                // Redraw image from cached reference (no flickering)
                 ctx.clearRect(0, 0, w, h);
                 ctx.drawImage(img, 0, 0, w, h);
-
                 const displayText = currentImage.polishedText || currentImage.text || "";
+
                 if (displayText) {
-                    // Use the same rendering logic as renderCanvas for consistency
                     const config = FONT_CONFIGS[fontStyle];
                     const userFontSize = fontSize;
                     const maxDim = 1200;
@@ -494,6 +485,7 @@ export default function PlogApp() {
                     ctx.shadowBlur = config.shadowBlur * scale;
                     ctx.shadowOffsetX = 0;
                     ctx.shadowOffsetY = Math.round(2 * scale);
+
                     lines.forEach((line, i) => {
                         const lineWidth = ctx.measureText(line).width;
                         const centeredX = (w - lineWidth) / 2 + offsetX;
@@ -501,6 +493,7 @@ export default function PlogApp() {
                         const y = textStartY + i * lineHeightPx;
                         ctx.fillText(line, x, y);
                     });
+
                     ctx.shadowColor = "transparent";
                     ctx.shadowBlur = 0;
                     ctx.shadowOffsetX = 0;
@@ -856,30 +849,24 @@ export default function PlogApp() {
         setIsSaving(true);
 
         try {
-            // Ensure font is loaded before rendering
             const fontConfig = FONT_CONFIGS[fontStyle];
             await document.fonts.load(`${fontSize}px "${fontConfig.canvasFont}"`);
             renderCanvas();
-
             const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png", 1.0));
 
             if (!blob)
                 throw new Error("生成图片失败");
 
-            // 1. Immediately trigger user download from canvas blob (no S3 round-trip)
             const blobUrl = URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = blobUrl;
             link.download = `plog_${Date.now()}.png`;
             link.click();
             URL.revokeObjectURL(blobUrl);
-
-            // 2. Release UI & show toast immediately
             setIsSaving(false);
             setShowSaveToast(true);
             setTimeout(() => setShowSaveToast(false), 1000);
 
-            // 3. Cloud save in background (non-blocking)
             (async () => {
                 try {
                     const imageBase64 = await blobToBase64(blob);
@@ -890,15 +877,20 @@ export default function PlogApp() {
                         audioBase64 = await blobToBase64(wavBlob);
                     }
 
-                    // Generate emotion tag
                     let emotion = "";
 
                     if (currentImage.polishedText) {
                         try {
                             const emotionRes = await fetch("/api/emotion", {
                                 method: "POST",
-                                headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({ text: currentImage.polishedText })
+
+                                headers: {
+                                    "Content-Type": "application/json"
+                                },
+
+                                body: JSON.stringify({
+                                    text: currentImage.polishedText
+                                })
                             });
 
                             if (emotionRes.ok) {
@@ -908,10 +900,13 @@ export default function PlogApp() {
                         } catch {}
                     }
 
-                    // Upload to S3 + save metadata
                     const res = await fetch("/api/save-plog", {
                         method: "POST",
-                        headers: { "Content-Type": "application/json" },
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
                         body: JSON.stringify({
                             imageBase64,
                             audioBase64,
@@ -946,6 +941,7 @@ export default function PlogApp() {
             } catch {
                 setErrorMessage("保存失败，请重试");
             }
+
             setIsSaving(false);
         }
     }, [currentImage, renderCanvas, textStyle, fontStyle, fontSize]);
@@ -971,7 +967,7 @@ export default function PlogApp() {
                                 fontFamily: "\"Noto Serif SC\", serif",
                                 fontSize: "16px"
                             }}>制作 Plog
-                                                                                                </h1>
+                                                                                                                            </h1>
                     </div>
                     <div className="flex items-center gap-2">
                         <input
@@ -1020,7 +1016,9 @@ export default function PlogApp() {
                         <canvas
                             ref={canvasRef}
                             className={`w-full h-full object-contain ${currentImage?.polishedText || currentImage?.text ? "cursor-grab" : ""} ${isDragging ? "cursor-grabbing" : ""}`}
-                            style={{ touchAction: (currentImage?.polishedText || currentImage?.text) ? "none" : "auto" }}
+                            style={{
+                                touchAction: currentImage?.polishedText || currentImage?.text ? "none" : "auto"
+                            }}
                             onPointerDown={handlePointerDown}
                             onPointerMove={handlePointerMove}
                             onPointerUp={handlePointerUp}
@@ -1033,7 +1031,7 @@ export default function PlogApp() {
                                 fontFamily: "\"Noto Serif SC\", serif"
                             }}>
                             <GripVertical className="w-3 h-3" />拖拽移动 · 双击编辑
-                                                                                                    </div>}
+                                                                                                                                </div>}
                         {}
                         {images.length > 1 && <>
                             <button
@@ -1072,7 +1070,7 @@ export default function PlogApp() {
                                 {isRecording ? <MicOff className="w-5 h-5" /> : isTranscribing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Mic className="w-5 h-5" />}
                             </button>
                             {isRecording && <p className="text-center text-xs text-white mt-2 drop-shadow-md">点击停止录音
-                                                                                                                  </p>}
+                                                                                                                                                  </p>}
                         </div>
                     </div>
                     {}
@@ -1164,7 +1162,12 @@ export default function PlogApp() {
                         </div>
                         {}
                         <div className="flex items-center gap-3">
-                            <span className="text-xs text-muted-foreground whitespace-nowrap">颜色</span>
+                            <span
+                                className="text-xs text-muted-foreground whitespace-nowrap"
+                                style={{
+                                    fontFamily: "\"Noto Serif SC\", serif",
+                                    fontWeight: "bold"
+                                }}>颜色</span>
                             <div
                                 className="flex items-center gap-2"
                                 style={{
@@ -1199,7 +1202,7 @@ export default function PlogApp() {
                                 {fontColor && <button
                                     onClick={() => setFontColor(null)}
                                     className="text-xs text-muted-foreground hover:text-foreground transition-morandi ml-1">重置
-                                                                        </button>}
+                                                                                                            </button>}
                             </div>
                         </div>
                     </div>
@@ -1249,7 +1252,7 @@ export default function PlogApp() {
                                 style={{
                                     fontFamily: "\"Noto Serif SC\", serif"
                                 }}>查看原始文字
-                                                                                                                    </summary>
+                                                                                                                                                    </summary>
                             <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{rawText}</p>
                         </details>}
                         {}
@@ -1295,9 +1298,9 @@ export default function PlogApp() {
                         }}>
                         {isSaving ? <>
                             <Loader2 className="w-4 h-4 animate-spin" />保存中...
-                                                                                                    </> : <>
+                                                                                                                                </> : <>
                             <Download className="w-4 h-4" />保存
-                                                                                                    </>}
+                                                                                                                                </>}
                     </Button>
                     {!displayText && !isTranscribing && !isPolishing && <div className="text-center py-4">
                         <p className="text-sm text-muted-foreground">点击麦克风图标，为这张照片录制一段话</p>
@@ -1308,13 +1311,12 @@ export default function PlogApp() {
             <footer className="py-3 text-center">
                 <p className="text-xs text-muted-foreground/50">Plog · 用声音记录每一帧</p>
             </footer>
-            {/* Save success toast */}
+            {}
             {showSaveToast && <div
                 className="fixed inset-0 z-[999] flex items-center justify-center pointer-events-none">
                 <div
-                    className="px-6 py-3 rounded-2xl bg-foreground/80 backdrop-blur-sm text-background text-sm font-medium shadow-lg animate-[toastFadeInOut_1s_ease-in-out_forwards]">
-                    已同步到&quot;我的回忆&quot;啦✨
-                </div>
+                    className="px-6 py-3 rounded-2xl bg-foreground/80 backdrop-blur-sm text-background text-sm font-medium shadow-lg animate-[toastFadeInOut_1s_ease-in-out_forwards]">已同步到"我的回忆"啦✨
+                                    </div>
             </div>}
         </div>
     );
