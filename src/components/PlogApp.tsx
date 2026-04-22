@@ -147,7 +147,6 @@ async function convertToWav(audioBlob: Blob): Promise<Blob> {
         const arrayBuffer = await audioBlob.arrayBuffer();
         const audioContext = new AudioContext();
         let audioBuffer: AudioBuffer;
-
         try {
             audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
         } catch (decodeErr) {
@@ -432,53 +431,55 @@ export default function PlogApp() {
         const newOffsetY = Math.max(-1, Math.min(1, dragStartRef.current.offsetY + dy * 3));
 
         // Direct canvas redraw for smooth real-time feedback (skip React re-render)
+        // Use the already-loaded previewImageRef to avoid image flickering
         const canvas = canvasRef.current;
-        if (canvas) {
+        const img = previewImageRef.current;
+        if (canvas && img && img.complete && img.naturalWidth > 0) {
             const ctx = canvas.getContext('2d');
             if (ctx) {
-                const img = new Image();
-                img.src = currentImage.url;
                 const w = canvas.width;
                 const h = canvas.height;
-                // Clear and redraw with new offset
+
+                // Redraw image from cached reference (no flickering)
                 ctx.clearRect(0, 0, w, h);
-                if (img.complete && img.naturalWidth > 0) {
-                    ctx.drawImage(img, 0, 0, w, h);
-                }
+                ctx.drawImage(img, 0, 0, w, h);
+
                 const displayText = currentImage.polishedText || currentImage.text || "";
                 if (displayText) {
+                    // Use the same rendering logic as renderCanvas for consistency
                     const config = FONT_CONFIGS[fontStyle];
+                    const userFontSize = fontSize;
+                    const maxDim = 1200;
+                    const scale = Math.min(maxDim / img.naturalWidth, maxDim / img.naturalHeight, 1);
+                    const scaledFontSize = Math.round(userFontSize * scale);
+                    const lineHeightPx = scaledFontSize * LINE_HEIGHT;
+                    const padding = Math.round(TEXT_PADDING * scale);
+                    const maxWidth = w - padding * 2;
                     const color = fontColor || config.textColor;
-                    const size = fontSize;
-                    ctx.font = `${size}px ${config.canvasFont}`;
-                    ctx.textAlign = "center";
-                    ctx.shadowColor = "rgba(0,0,0,0.5)";
-                    ctx.shadowBlur = 4;
-                    ctx.shadowOffsetX = 1;
-                    ctx.shadowOffsetY = 1;
+                    ctx.font = `${scaledFontSize}px "${config.canvasFont}", sans-serif`;
+                    ctx.textBaseline = "top";
+                    const lines = wrapText(ctx, displayText, maxWidth);
+                    const textBlockHeight = lines.length * lineHeightPx;
+                    const defaultY = (h - textBlockHeight) / 2;
+                    const offsetX = newOffsetX * (w * 0.3);
+                    const offsetY = newOffsetY * (h * 0.3);
+                    const textStartY = defaultY + offsetY;
                     ctx.fillStyle = color;
-                    const padding = 40;
-                    const maxW = w - padding * 2;
-                    const lines: string[] = [];
-                    for (const line of displayText.split("\n")) {
-                        let cur = "";
-                        for (const ch of line) {
-                            if (ctx.measureText(cur + ch).width > maxW) {
-                                lines.push(cur);
-                                cur = ch;
-                            } else {
-                                cur += ch;
-                            }
-                        }
-                        lines.push(cur);
-                    }
-                    const lineH = size * 1.6;
-                    const totalH = lines.length * lineH;
-                    const startY = (h - totalH) / 2 + newOffsetY * (h * 0.3) + lineH / 2;
-                    const startX = w / 2 + newOffsetX * (w * 0.3);
+                    ctx.shadowColor = fontColor ? FONT_COLORS.find(c => c.value === fontColor)?.shadowColor || "rgba(0,0,0,0.5)" : config.shadowColor;
+                    ctx.shadowBlur = config.shadowBlur * scale;
+                    ctx.shadowOffsetX = 0;
+                    ctx.shadowOffsetY = Math.round(2 * scale);
                     lines.forEach((line, i) => {
-                        ctx.fillText(line, startX, startY + i * lineH);
+                        const lineWidth = ctx.measureText(line).width;
+                        const centeredX = (w - lineWidth) / 2 + offsetX;
+                        const x = Math.max(0, Math.min(w - lineWidth, centeredX));
+                        const y = textStartY + i * lineHeightPx;
+                        ctx.fillText(line, x, y);
                     });
+                    ctx.shadowColor = "transparent";
+                    ctx.shadowBlur = 0;
+                    ctx.shadowOffsetX = 0;
+                    ctx.shadowOffsetY = 0;
                 }
             }
         }
@@ -829,6 +830,7 @@ export default function PlogApp() {
 
         setIsSaving(true);
 
+        let saveSucceeded = false;
         try {
             await document.fonts.ready;
             renderCanvas();
@@ -900,6 +902,7 @@ export default function PlogApp() {
             link.download = `plog_${Date.now()}.png`;
             link.click();
             URL.revokeObjectURL(blobUrl);
+            saveSucceeded = true;
         } catch (err) {
             console.error("Save error:", err);
 
@@ -915,11 +918,12 @@ export default function PlogApp() {
             } catch {
                 setErrorMessage("保存失败，请重试");
             }
+        }
+        if (saveSucceeded) {
             setShowSaveToast(true);
             setTimeout(() => setShowSaveToast(false), 1000);
-        } finally {
-            setIsSaving(false);
         }
+        setIsSaving(false);
     }, [currentImage, renderCanvas, textStyle, fontStyle]);
 
     const displayText = isPolishing ? streamingText : currentImage?.polishedText || currentImage?.text || "";
