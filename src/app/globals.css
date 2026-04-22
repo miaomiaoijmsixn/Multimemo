@@ -1,23 +1,26 @@
 @import "https://fonts.googleapis.cn/css2?family=ZCOOL+KuaiLe&family=Noto+Serif+SC:wght@400;700&family=Noto+Sans+SC:wght@300;400;700&family=ZCOOL+XiaoWei&family=Ma+Shan+Zheng&display=swap";
 
-/* Custom uploaded fonts - WOFF2 only */
+/* Custom uploaded fonts - WOFF2 with TTF fallback */
 @font-face {
   font-family: 'PingFangSaTuoTi';
-  src: url('/fonts/PingFangSaTuoTi-2.woff2') format('woff2');
+  src: url('/fonts/PingFangSaTuoTi-2.woff2') format('woff2'),
+       url('/fonts/PingFangSaTuoTi-2.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'JinNianYeYaoJiaYouYa';
-  src: url('/fonts/JinNianYeYaoJiaYouYa.woff2') format('woff2');
+  src: url('/fonts/JinNianYeYaoJiaYouYa.woff2') format('woff2'),
+       url('/fonts/JinNianYeYaoJiaYouYa.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'HuWenMingMingChaoTi';
-  src: url('/fonts/HuWenMingMingChaoTi.woff2') format('woff2');
+  src: url('/fonts/HuWenMingMingChaoTi.woff2') format('woff2'),
+       url('/fonts/HuWenMingMingChaoTi.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
   font-display: swap;
