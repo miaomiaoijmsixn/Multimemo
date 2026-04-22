@@ -36,6 +36,7 @@ type FontStyle = "literary" | "cute" | "retro" | "minimal";
 interface FontConfig {
     name: string;
     canvasFont: string;
+    cssClass: string;
     textColor: string;
     shadowColor: string;
     shadowBlur: number;
@@ -62,6 +63,7 @@ const FONT_CONFIGS: Record<FontStyle, FontConfig> = {
     literary: {
         name: "文艺",
         canvasFont: "PingFangSaTuoTi",
+        cssClass: "font-[var(--font-literary)]",
         textColor: "#F5F0E8",
         shadowColor: "rgba(40,30,20,0.55)",
         shadowBlur: 12
@@ -70,6 +72,7 @@ const FONT_CONFIGS: Record<FontStyle, FontConfig> = {
     cute: {
         name: "可爱",
         canvasFont: "JinNianYeYaoJiaYouYa",
+        cssClass: "font-[var(--font-cute)]",
         textColor: "#FFFFFF",
         shadowColor: "rgba(0,0,0,0.6)",
         shadowBlur: 16
@@ -78,6 +81,7 @@ const FONT_CONFIGS: Record<FontStyle, FontConfig> = {
     retro: {
         name: "复古",
         canvasFont: "HuWenMingMingChaoTi",
+        cssClass: "font-[var(--font-retro)]",
         textColor: "#F0EBE3",
         shadowColor: "rgba(50,40,35,0.55)",
         shadowBlur: 14
@@ -86,6 +90,7 @@ const FONT_CONFIGS: Record<FontStyle, FontConfig> = {
     minimal: {
         name: "简约",
         canvasFont: "Noto Sans SC",
+        cssClass: "font-[var(--font-modern)]",
         textColor: "#FFFFFF",
         shadowColor: "rgba(0,0,0,0.5)",
         shadowBlur: 10
@@ -1129,8 +1134,10 @@ export default function PlogApp() {
                         ${isActive ? "border-primary bg-primary/10 shadow-sm" : "border-transparent bg-muted/30 hover:bg-muted/50"}
                       `}>
                                         <span
-                                            className={`text-sm ${isActive ? "text-foreground font-medium" : "text-muted-foreground"}`}
-                                            style={{ fontFamily: `"${config.canvasFont}", sans-serif` }}>
+                                            className={`text-sm ${isActive ? "text-foreground font-medium" : "text-muted-foreground"} ${config.cssClass}`}
+                                            style={{
+                                                fontFamily: `"${config.canvasFont}", sans-serif`
+                                            }}>
                                             {config.name}
                                         </span>
                                     </button>
@@ -1217,11 +1224,11 @@ export default function PlogApp() {
                                 }}
                                 autoFocus
                                 rows={4}
-                                className="flex-1 text-sm text-foreground leading-relaxed bg-transparent border-none outline-none resize-none"
+                                className={`flex-1 text-sm text-foreground leading-relaxed bg-transparent border-none outline-none resize-none ${FONT_CONFIGS[fontStyle].cssClass}`}
                                 style={{
                                     fontFamily: `"${FONT_CONFIGS[fontStyle].canvasFont}", sans-serif`
                                 }} /> : <p
-                                className="text-sm text-foreground leading-relaxed whitespace-pre-wrap flex-1"
+                                className={`text-sm text-foreground leading-relaxed whitespace-pre-wrap flex-1 ${FONT_CONFIGS[fontStyle].cssClass}`}
                                 style={{
                                     fontFamily: `"${FONT_CONFIGS[fontStyle].canvasFont}", sans-serif`
                                 }}>
