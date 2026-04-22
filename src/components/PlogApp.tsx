@@ -306,17 +306,24 @@ export default function PlogApp() {
 
     useEffect(() => {
         if (currentImage) {
+            let cancelled = false;
             const img = new Image();
             img.crossOrigin = "anonymous";
             img.src = currentImage.url;
 
             img.onload = () => {
+                if (cancelled) return;
                 previewImageRef.current = img;
 
-                document.fonts.ready.then(() => {
-                    renderCanvas();
+                const fontConfig = FONT_CONFIGS[fontStyle];
+                document.fonts.load(`${fontSize}px "${fontConfig.canvasFont}"`).then(() => {
+                    if (!cancelled) renderCanvas();
+                }).catch(() => {
+                    if (!cancelled) renderCanvas();
                 });
             };
+
+            return () => { cancelled = true; };
         }
     }, [
         currentImage?.url,
@@ -832,7 +839,8 @@ export default function PlogApp() {
 
         let saveSucceeded = false;
         try {
-            await document.fonts.ready;
+            const fontConfig = FONT_CONFIGS[fontStyle];
+            await document.fonts.load(`${fontSize}px "${fontConfig.canvasFont}"`).catch(() => {});
             renderCanvas();
             const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png", 1.0));
 
@@ -1200,10 +1208,13 @@ export default function PlogApp() {
                                 }}
                                 autoFocus
                                 rows={4}
-                                className={`flex-1 text-sm text-foreground leading-relaxed bg-transparent border-none outline-none resize-none ${FONT_CONFIGS[fontStyle].cssClass}`} /> : <p
+                                className={`flex-1 text-sm text-foreground leading-relaxed bg-transparent border-none outline-none resize-none ${FONT_CONFIGS[fontStyle].cssClass}`}
+                                style={{
+                                    fontFamily: `"${FONT_CONFIGS[fontStyle].canvasFont}", sans-serif`
+                                }} /> : <p
                                 className={`text-sm text-foreground leading-relaxed whitespace-pre-wrap flex-1 ${FONT_CONFIGS[fontStyle].cssClass}`}
                                 style={{
-                                    fontFamily: "\"Noto Sans SC\", sans-serif"
+                                    fontFamily: `"${FONT_CONFIGS[fontStyle].canvasFont}", sans-serif`
                                 }}>
                                 {displayText}
                                 {isPolishing && <span className="inline-block w-0.5 h-4 bg-primary ml-0.5 animate-pulse" />}
