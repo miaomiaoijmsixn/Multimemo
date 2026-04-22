@@ -863,87 +863,63 @@ export default function PlogApp() {
             link.download = `plog_${Date.now()}.png`;
             link.click();
             URL.revokeObjectURL(blobUrl);
-            setIsSaving(false);
-            setShowSaveToast(true);
-            setTimeout(() => setShowSaveToast(false), 1000);
 
-            (async () => {
-                try {
-                    const imageBase64 = await blobToBase64(blob);
-                    let audioBase64: string | null = null;
+            // 2. Cloud save: upload to S3 + save metadata (must complete before user navigates away)
+            const imageBase64 = await blobToBase64(blob);
+            let audioBase64: string | null = null;
 
-                    if (currentImage.audioBlob) {
-                        const wavBlob = await convertToWav(currentImage.audioBlob);
-                        audioBase64 = await blobToBase64(wavBlob);
-                    }
-
-                    let emotion = "";
-
-                    if (currentImage.polishedText) {
-                        try {
-                            const emotionRes = await fetch("/api/emotion", {
-                                method: "POST",
-
-                                headers: {
-                                    "Content-Type": "application/json"
-                                },
-
-                                body: JSON.stringify({
-                                    text: currentImage.polishedText
-                                })
-                            });
-
-                            if (emotionRes.ok) {
-                                const emotionData = await emotionRes.json();
-                                emotion = emotionData.emotion || "";
-                            }
-                        } catch {}
-                    }
-
-                    const res = await fetch("/api/save-plog", {
-                        method: "POST",
-
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-
-                        body: JSON.stringify({
-                            imageBase64,
-                            audioBase64,
-                            rawText: currentImage.text,
-                            polishedText: currentImage.polishedText,
-                            style: textStyle,
-                            fontStyle,
-                            emotion
-                        })
-                    });
-
-                    if (!res.ok) {
-                        const err = await res.json();
-                        console.error("Cloud save error:", err.error || "保存失败");
-                    }
-                } catch (cloudErr) {
-                    console.error("Cloud save error:", cloudErr);
-                }
-            })();
-        } catch (err) {
-            console.error("Save error:", err);
-
-            try {
-                const dataUrl = canvasRef.current?.toDataURL("image/png");
-
-                if (dataUrl) {
-                    const link = document.createElement("a");
-                    link.href = dataUrl;
-                    link.download = `plog_${Date.now()}.png`;
-                    link.click();
-                }
-            } catch {
-                setErrorMessage("保存失败，请重试");
+            if (currentImage.audioBlob) {
+                const wavBlob = await convertToWav(currentImage.audioBlob);
+                audioBase64 = await blobToBase64(wavBlob);
             }
 
-            setIsSaving(false);
+            // Generate emotion tag
+            let emotion = "";
+
+            if (currentImage.polishedText) {
+                try {
+                    const emotionRes = await fetch("/api/emotion", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ text: currentImage.polishedText })
+                    });
+
+                    if (emotionRes.ok) {
+                        const emotionData = await emotionRes.json();
+                        emotion = emotionData.emotion || "";
+                    }
+                } catch {}
+            }
+
+            // Upload to S3 + save metadata
+            const res = await fetch("/api/save-plog", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    imageBase64,
+                    audioBase64,
+                    rawText: currentImage.text,
+                    polishedText: currentImage.polishedText,
+                    style: textStyle,
+                    fontStyle,
+                    emotion
+                })
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                throw new Error(err.error || "云端保存失败");
+            }
+
+            // 3. Show success toast
+            setShowSaveToast(true);
+            setTimeout(() => setShowSaveToast(false), 1000);
+        } catch (err) {
+            console.error("Save error:", err);
+            setErrorMessage("保存失败，请重试");
         }
+
+        setIsSaving(false);
     }, [currentImage, renderCanvas, textStyle, fontStyle, fontSize]);
 
     const displayText = isPolishing ? streamingText : currentImage?.polishedText || currentImage?.text || "";

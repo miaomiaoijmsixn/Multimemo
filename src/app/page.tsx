@@ -139,6 +139,13 @@ export default function HomePage() {
         fetchPlogs();
     }, [fetchPlogs]);
 
+    // Re-fetch plogs when page gains focus (e.g. user returns from create page after saving)
+    useEffect(() => {
+        const handleFocus = () => { fetchPlogs(); };
+        window.addEventListener("focus", handleFocus);
+        return () => { window.removeEventListener("focus", handleFocus); };
+    }, [fetchPlogs]);
+
     const togglePlay = useCallback((plog: PlogItem) => {
         if (!plog.audioUrl)
             return;
