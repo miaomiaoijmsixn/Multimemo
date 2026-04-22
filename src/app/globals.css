@@ -10,13 +10,6 @@
   font-display: swap;
 }
 @font-face {
-  src: url('/fonts/ZiZhiQuXiMaiXiHuanTi.woff2') format('woff2'),
-       url('/fonts/ZiZhiQuXiMaiXiHuanTi.ttf') format('truetype');
-  font-weight: normal;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
   font-family: 'JinNianYeYaoJiaYouYa';
   src: url('/fonts/JinNianYeYaoJiaYouYa.woff2') format('woff2'),
        url('/fonts/JinNianYeYaoJiaYouYa.ttf') format('truetype');

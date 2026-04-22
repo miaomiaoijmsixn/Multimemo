@@ -313,7 +313,12 @@ export default function PlogApp() {
             img.onload = () => {
                 previewImageRef.current = img;
 
-                document.fonts.ready.then(() => {
+                // Explicitly load the specific font before rendering Canvas
+                const fontConfig = FONT_CONFIGS[fontStyle];
+                document.fonts.load(`${fontSize}px "${fontConfig.canvasFont}"`).then(() => {
+                    renderCanvas();
+                }).catch(() => {
+                    // Fallback: render anyway with whatever font is available
                     renderCanvas();
                 });
             };
@@ -830,79 +835,82 @@ export default function PlogApp() {
 
         setIsSaving(true);
 
-        let saveSucceeded = false;
         try {
-            await document.fonts.ready;
+            // Ensure font is loaded before rendering
+            const fontConfig = FONT_CONFIGS[fontStyle];
+            await document.fonts.load(`${fontSize}px "${fontConfig.canvasFont}"`);
             renderCanvas();
+
             const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png", 1.0));
 
             if (!blob)
                 throw new Error("生成图片失败");
 
-            const imageBase64 = await blobToBase64(blob);
-            let audioBase64: string | null = null;
-
-            if (currentImage.audioBlob) {
-                const wavBlob = await convertToWav(currentImage.audioBlob);
-                audioBase64 = await blobToBase64(wavBlob);
-            }
-
-            let emotion = "";
-
-            if (currentImage.polishedText) {
-                try {
-                    const emotionRes = await fetch("/api/emotion", {
-                        method: "POST",
-
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-
-                        body: JSON.stringify({
-                            text: currentImage.polishedText
-                        })
-                    });
-
-                    if (emotionRes.ok) {
-                        const emotionData = await emotionRes.json();
-                        emotion = emotionData.emotion || "";
-                    }
-                } catch {}
-            }
-
-            const res = await fetch("/api/save-plog", {
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({
-                    imageBase64,
-                    audioBase64,
-                    rawText: currentImage.text,
-                    polishedText: currentImage.polishedText,
-                    style: textStyle,
-                    fontStyle,
-                    emotion
-                })
-            });
-
-            if (!res.ok) {
-                const err = await res.json();
-                throw new Error(err.error || "保存失败");
-            }
-
-            const data = await res.json();
-            const downloadResponse = await fetch(data.downloadUrl);
-            const downloadBlob = await downloadResponse.blob();
-            const blobUrl = URL.createObjectURL(downloadBlob);
+            // 1. Immediately trigger user download from canvas blob (no S3 round-trip)
+            const blobUrl = URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = blobUrl;
             link.download = `plog_${Date.now()}.png`;
             link.click();
             URL.revokeObjectURL(blobUrl);
-            saveSucceeded = true;
+
+            // 2. Release UI & show toast immediately
+            setIsSaving(false);
+            setShowSaveToast(true);
+            setTimeout(() => setShowSaveToast(false), 1000);
+
+            // 3. Cloud save in background (non-blocking)
+            (async () => {
+                try {
+                    const imageBase64 = await blobToBase64(blob);
+                    let audioBase64: string | null = null;
+
+                    if (currentImage.audioBlob) {
+                        const wavBlob = await convertToWav(currentImage.audioBlob);
+                        audioBase64 = await blobToBase64(wavBlob);
+                    }
+
+                    // Generate emotion tag
+                    let emotion = "";
+
+                    if (currentImage.polishedText) {
+                        try {
+                            const emotionRes = await fetch("/api/emotion", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ text: currentImage.polishedText })
+                            });
+
+                            if (emotionRes.ok) {
+                                const emotionData = await emotionRes.json();
+                                emotion = emotionData.emotion || "";
+                            }
+                        } catch {}
+                    }
+
+                    // Upload to S3 + save metadata
+                    const res = await fetch("/api/save-plog", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            imageBase64,
+                            audioBase64,
+                            rawText: currentImage.text,
+                            polishedText: currentImage.polishedText,
+                            style: textStyle,
+                            fontStyle,
+                            emotion
+                        })
+                    });
+
+                    if (!res.ok) {
+                        const err = await res.json();
+                        console.error("Cloud save error:", err.error || "保存失败");
+                    }
+                } catch (cloudErr) {
+                    console.error("Cloud save error:", cloudErr);
+                }
+            })();
         } catch (err) {
             console.error("Save error:", err);
 
@@ -918,13 +926,9 @@ export default function PlogApp() {
             } catch {
                 setErrorMessage("保存失败，请重试");
             }
+            setIsSaving(false);
         }
-        if (saveSucceeded) {
-            setShowSaveToast(true);
-            setTimeout(() => setShowSaveToast(false), 1000);
-        }
-        setIsSaving(false);
-    }, [currentImage, renderCanvas, textStyle, fontStyle]);
+    }, [currentImage, renderCanvas, textStyle, fontStyle, fontSize]);
 
     const displayText = isPolishing ? streamingText : currentImage?.polishedText || currentImage?.text || "";
 
@@ -1200,10 +1204,13 @@ export default function PlogApp() {
                                 }}
                                 autoFocus
                                 rows={4}
-                                className={`flex-1 text-sm text-foreground leading-relaxed bg-transparent border-none outline-none resize-none ${FONT_CONFIGS[fontStyle].cssClass}`} /> : <p
+                                className={`flex-1 text-sm text-foreground leading-relaxed bg-transparent border-none outline-none resize-none ${FONT_CONFIGS[fontStyle].cssClass}`}
+                                style={{
+                                    fontFamily: `"${FONT_CONFIGS[fontStyle].canvasFont}", sans-serif`
+                                }} /> : <p
                                 className={`text-sm text-foreground leading-relaxed whitespace-pre-wrap flex-1 ${FONT_CONFIGS[fontStyle].cssClass}`}
                                 style={{
-                                    fontFamily: "\"Noto Sans SC\", sans-serif"
+                                    fontFamily: `"${FONT_CONFIGS[fontStyle].canvasFont}", sans-serif`
                                 }}>
                                 {displayText}
                                 {isPolishing && <span className="inline-block w-0.5 h-4 bg-primary ml-0.5 animate-pulse" />}
