@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect, useCallback } from "react";
-import { Loader2, X, Sparkles, ImageIcon } from "lucide-react";
+import { Loader2, X, Sparkles } from "lucide-react";
 
 interface PlogItem {
     id: string;
@@ -20,30 +20,29 @@ interface EntityGroup {
     plogs: PlogItem[];
 }
 
-// 实体对应的可爱装饰物件配置
+// 梦核蓝色系实体装饰配置
 const ENTITY_DECORATIONS: Record<string, { emoji: string; color: string; bgColor: string }> = {
-    default: { emoji: "🌟", color: "#E8D5B7", bgColor: "rgba(232,213,183,0.15)" },
-    food: { emoji: "🍓", color: "#F4A7A0", bgColor: "rgba(244,167,160,0.15)" },
-    drink: { emoji: "🧋", color: "#C4A882", bgColor: "rgba(196,168,130,0.15)" },
-    travel: { emoji: "✈️", color: "#A8C4D8", bgColor: "rgba(168,196,216,0.15)" },
-    music: { emoji: "🎵", color: "#D4A8C8", bgColor: "rgba(212,168,200,0.15)" },
-    nature: { emoji: "🌿", color: "#B8C9A8", bgColor: "rgba(184,201,168,0.15)" },
-    pet: { emoji: "🐱", color: "#E8C8A0", bgColor: "rgba(232,200,160,0.15)" },
-    book: { emoji: "📖", color: "#C8B8A8", bgColor: "rgba(200,184,168,0.15)" },
-    art: { emoji: "🎨", color: "#E0B8C8", bgColor: "rgba(224,184,200,0.15)" },
-    celebration: { emoji: "🎉", color: "#E8C8A8", bgColor: "rgba(232,200,168,0.15)" },
-    sunset: { emoji: "🌅", color: "#E8B898", bgColor: "rgba(232,184,152,0.15)" },
-    flower: { emoji: "🌸", color: "#F0C8C8", bgColor: "rgba(240,200,200,0.15)" },
-    coffee: { emoji: "☕", color: "#C8B8A0", bgColor: "rgba(200,184,160,0.15)" },
-    sky: { emoji: "☁️", color: "#C8D8E8", bgColor: "rgba(200,216,232,0.15)" },
-    ocean: { emoji: "🌊", color: "#A8C8D8", bgColor: "rgba(168,200,216,0.15)" },
-    city: { emoji: "🏙️", color: "#B8B8C8", bgColor: "rgba(184,184,200,0.15)" },
-    animal: { emoji: "🐰", color: "#E0D0B8", bgColor: "rgba(224,208,184,0.15)" },
-    star: { emoji: "⭐", color: "#E8D888", bgColor: "rgba(232,216,136,0.15)" },
-    heart: { emoji: "💕", color: "#E8B8C0", bgColor: "rgba(232,184,192,0.15)" },
+    default: { emoji: "⭐", color: "#8FB3E6", bgColor: "rgba(143,179,230,0.15)" },
+    food: { emoji: "🍓", color: "#8FB3E6", bgColor: "rgba(143,179,230,0.12)" },
+    drink: { emoji: "🧋", color: "#5C93D8", bgColor: "rgba(92,147,216,0.12)" },
+    travel: { emoji: "✈️", color: "#A9C8F2", bgColor: "rgba(169,200,242,0.12)" },
+    music: { emoji: "🎵", color: "#6FA0DE", bgColor: "rgba(111,160,222,0.12)" },
+    nature: { emoji: "🌿", color: "#A9C8F2", bgColor: "rgba(169,200,242,0.12)" },
+    pet: { emoji: "🐱", color: "#7FAEE0", bgColor: "rgba(127,174,224,0.12)" },
+    book: { emoji: "📖", color: "#4F86CC", bgColor: "rgba(79,134,204,0.12)" },
+    art: { emoji: "🎨", color: "#B9D1F0", bgColor: "rgba(185,209,240,0.12)" },
+    celebration: { emoji: "🎉", color: "#5C93D8", bgColor: "rgba(92,147,216,0.12)" },
+    sunset: { emoji: "🌅", color: "#7FAEE0", bgColor: "rgba(127,174,224,0.12)" },
+    flower: { emoji: "🌸", color: "#B9D1F0", bgColor: "rgba(185,209,240,0.12)" },
+    coffee: { emoji: "☕", color: "#5C93D8", bgColor: "rgba(92,147,216,0.12)" },
+    sky: { emoji: "☁️", color: "#A9C8F2", bgColor: "rgba(169,200,242,0.12)" },
+    ocean: { emoji: "🌊", color: "#8FB3E6", bgColor: "rgba(143,179,230,0.12)" },
+    city: { emoji: "🏙️", color: "#4F86CC", bgColor: "rgba(79,134,204,0.12)" },
+    animal: { emoji: "🐰", color: "#7FAEE0", bgColor: "rgba(127,174,224,0.12)" },
+    star: { emoji: "⭐", color: "#B9D1F0", bgColor: "rgba(185,209,240,0.12)" },
+    heart: { emoji: "💕", color: "#8FB3E6", bgColor: "rgba(143,179,230,0.12)" },
 };
 
-// 根据实体名称自动匹配装饰类型
 function guessEntityType(entity: string): keyof typeof ENTITY_DECORATIONS {
     const lower = entity.toLowerCase();
     const keywords: [RegExp, keyof typeof ENTITY_DECORATIONS][] = [
@@ -87,7 +86,6 @@ export default function MemoryChime() {
             const data = await res.json();
             const plogs: PlogItem[] = data.plogs || [];
 
-            // Group by entity
             const entityMap = new Map<string, PlogItem[]>();
             for (const plog of plogs) {
                 const entity = plog.entity || "未分类";
@@ -129,7 +127,7 @@ export default function MemoryChime() {
     if (groups.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center py-20 gap-4">
-                <div className="w-24 h-24 rounded-full bg-muted/30 flex items-center justify-center">
+                <div className="w-24 h-24 rounded-full bg-accent/20 flex items-center justify-center">
                     <Sparkles className="w-10 h-10 text-muted-foreground/30" />
                 </div>
                 <p className="text-foreground font-medium">还没有记忆风铃</p>
@@ -142,6 +140,13 @@ export default function MemoryChime() {
 
     return (
         <div className="relative min-h-[calc(100vh-100px)]">
+            {/* 顶部云朵装饰 */}
+            <div className="flex justify-center gap-4 pt-4 pb-2 opacity-40">
+                <div className="w-12 h-6 rounded-full bg-accent/40" />
+                <div className="w-16 h-8 rounded-full bg-accent/30" />
+                <div className="w-12 h-6 rounded-full bg-accent/40" />
+            </div>
+
             {/* 风铃装饰展示区 */}
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4 p-4">
                 {groups.map((group) => {
@@ -154,13 +159,14 @@ export default function MemoryChime() {
                             style={{ backgroundColor: decoration.bgColor }}
                         >
                             {/* 悬挂丝线 */}
-                            <div className="w-0.5 h-6 rounded-full opacity-30" style={{ backgroundColor: decoration.color }} />
+                            <div className="w-0.5 h-7 rounded-full opacity-30" style={{ backgroundColor: decoration.color }} />
                             {/* 装饰物件 */}
                             <div
                                 className="w-16 h-16 rounded-full flex items-center justify-center text-2xl shadow-sm transition-shadow duration-300 hover:shadow-md"
                                 style={{
-                                    backgroundColor: `${decoration.color}25`,
+                                    backgroundColor: `${decoration.color}20`,
                                     border: `2px solid ${decoration.color}40`,
+                                    boxShadow: `0 4px 14px ${decoration.color}30`,
                                 }}
                             >
                                 {decoration.emoji}
@@ -183,30 +189,30 @@ export default function MemoryChime() {
                 <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
                     {/* 半透明遮罩 */}
                     <div
-                        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+                        className="absolute inset-0 bg-black/20 backdrop-blur-sm"
                         onClick={() => setSelectedGroup(null)}
                     />
                     {/* 浮窗内容 */}
                     <div
                         className="relative w-full sm:max-w-lg max-h-[70vh] rounded-t-2xl sm:rounded-2xl p-5 overflow-y-auto animate-slide-up"
                         style={{
-                            backgroundColor: "rgba(255,255,255,0.92)",
-                            backdropFilter: "blur(20px)",
-                            WebkitBackdropFilter: "blur(20px)",
+                            backgroundColor: "rgba(245,249,255,0.94)",
+                            backdropFilter: "blur(24px) saturate(160%)",
+                            WebkitBackdropFilter: "blur(24px) saturate(160%)",
                         }}
                     >
                         {/* 关闭按钮 */}
                         <button
                             onClick={() => setSelectedGroup(null)}
-                            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/5 flex items-center justify-center hover:bg-black/10 transition-colors"
+                            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center hover:bg-accent/40 transition-colors"
                         >
-                            <X className="w-4 h-4" />
+                            <X className="w-4 h-4 text-foreground/60" />
                         </button>
 
                         {/* 标题 */}
                         <div className="flex items-center gap-2 mb-4">
                             <span className="text-2xl">
-                                {ENTITY_DECORATIONS[guessEntityType(selectedGroup.entity)]?.emoji || "🌟"}
+                                {ENTITY_DECORATIONS[guessEntityType(selectedGroup.entity)]?.emoji || "⭐"}
                             </span>
                             <h3 className="text-lg font-semibold text-foreground">{selectedGroup.entity}</h3>
                             <span className="text-xs text-muted-foreground ml-1">
@@ -219,7 +225,8 @@ export default function MemoryChime() {
                             {selectedGroup.plogs.map((plog) => (
                                 <div
                                     key={plog.id}
-                                    className="rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow bg-white/60"
+                                    className="rounded-2xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow bg-white/60"
+                                    style={{ boxShadow: "0 4px 14px rgba(90,130,180,0.15)" }}
                                     onClick={() => setPreviewPlog(plog)}
                                 >
                                     <div className="aspect-square bg-muted/20 overflow-hidden">
@@ -232,13 +239,18 @@ export default function MemoryChime() {
                                     </div>
                                     <div className="p-2">
                                         {plog.emotion && (
-                                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">
+                                            <span
+                                                className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
+                                                style={{
+                                                    background: "rgba(143,179,230,0.28)",
+                                                    color: "#2F5F9E",
+                                                }}
+                                            >
                                                 {plog.emotion}
                                             </span>
                                         )}
                                         {plog.polishedText && (
-                                            <p className="text-xs text-foreground/70 mt-1 line-clamp-2"
-                                                style={{ fontFamily: "\"Noto Serif SC\", serif" }}>
+                                            <p className="text-xs text-foreground/70 mt-1 line-clamp-2">
                                                 {plog.polishedText}
                                             </p>
                                         )}

@@ -933,7 +933,7 @@ export default function PlogApp() {
                     <div className="flex items-center gap-2">
                         <Link
                             href="/"
-                            className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center hover:bg-primary/20 transition-morandi"
+                            className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center hover:bg-accent/30 transition-colors"
                             title="我的回忆">
                             <ChevronLeft className="w-4 h-4 text-foreground" />
                         </Link>
@@ -975,12 +975,12 @@ export default function PlogApp() {
                     className="flex-1 flex flex-col items-center justify-center gap-6 py-20 cursor-pointer group"
                     onClick={() => fileInputRef.current?.click()}>
                     <div
-                        className="w-24 h-24 rounded-3xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-morandi">
+                        className="w-24 h-24 rounded-3xl bg-accent/20 flex items-center justify-center group-hover:bg-accent/30 transition-colors">
                         <Upload
                             className="w-10 h-10 text-primary/60 group-hover:text-primary/80 transition-morandi" />
                     </div>
                     <div className="text-center">
-                        <p className="text-foreground font-medium mb-1">从相册选择照片</p>
+                        <p className="text-foreground font-medium mb-1">选择照片</p>
                         <p className="text-sm text-muted-foreground">支持多选，开始你的 Plog 之旅</p>
                     </div>
                 </div>}
@@ -1041,7 +1041,7 @@ export default function PlogApp() {
                             disabled={isTranscribing || isPolishing}
                             className={`
                     w-14 h-14 rounded-full flex items-center justify-center shadow-lg
-                    transition-morandi disabled:opacity-50 disabled:cursor-not-allowed
+                    transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed
                     ${isRecording ? "bg-destructive text-white animate-pulse-record" : "bg-primary text-primary-foreground hover:bg-primary/90"}
                   `}>
                             {isRecording ? <MicOff className="w-5 h-5" /> : isTranscribing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Mic className="w-5 h-5" />}
@@ -1103,8 +1103,8 @@ export default function PlogApp() {
                                         key={key}
                                         onClick={() => setFontStyle(key)}
                                         className={`
-                        flex items-center justify-center py-3 px-2 rounded-xl border-2 transition-morandi
-                        ${isActive ? "border-primary bg-primary/10 shadow-sm" : "border-transparent bg-muted/30 hover:bg-muted/50"}
+                        flex items-center justify-center py-3 px-2 rounded-xl border-2 transition-colors
+                        ${isActive ? "border-primary bg-accent/30 shadow-sm" : "border-transparent bg-muted/30 hover:bg-muted/50"}
                       `}>
                                         <span
                                             className={`text-sm ${isActive ? "text-foreground font-medium" : "text-muted-foreground"} ${config.cssClass}`}
@@ -1248,13 +1248,10 @@ export default function PlogApp() {
                                             onClick={() => handleTextStyleChange(s.key)}
                                             disabled={isPolishing || isTranscribing}
                                             className={`
-                            flex items-center justify-center py-2 px-1 rounded-lg border-2 transition-morandi text-xs
+                            flex items-center justify-center py-2 px-1 rounded-lg border-2 transition-colors text-xs
                             disabled:opacity-50 disabled:cursor-not-allowed
-                            ${isActive ? "border-primary bg-primary/10 text-foreground font-medium" : "border-transparent bg-muted/30 text-muted-foreground hover:bg-muted/50 hover:text-foreground"}
-                          `}
-                                            style={{
-                                                fontFamily: "\"Noto Serif SC\", serif"
-                                            }}>
+                            ${isActive ? "border-primary bg-accent/30 text-foreground font-medium" : "border-transparent bg-muted/30 text-muted-foreground hover:bg-muted/50 hover:text-foreground"}
+                          `}>
                                             {s.name}
                                         </button>
                                     );
@@ -1267,10 +1264,8 @@ export default function PlogApp() {
                     <Button
                         onClick={handleSave}
                         disabled={isSaving || !(currentImage?.polishedText || currentImage?.text)}
-                        className="w-full py-6 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm gap-2 shadow-md disabled:opacity-50"
-                        style={{
-                            fontFamily: "\"Noto Serif SC\", serif"
-                        }}>
+                        className="w-full py-6 rounded-2xl text-primary-foreground font-medium text-sm gap-2 shadow-md disabled:opacity-50 transition-all duration-200"
+                        style={{ background: "linear-gradient(120deg, #5C93D8, #33507A)" }}>
                         {isSaving ? <>
                             <Loader2 className="w-4 h-4 animate-spin" />保存中...
                                                                                                                                 </> : <>
@@ -1290,7 +1285,7 @@ export default function PlogApp() {
             {showSaveToast && <div
                 className="fixed inset-0 z-[999] flex items-center justify-center pointer-events-none">
                 <div
-                    className="px-6 py-3 rounded-2xl bg-foreground/80 backdrop-blur-sm text-background text-sm font-medium shadow-lg animate-[toastFadeInOut_1s_ease-in-out_forwards]">已同步到"我的回忆"啦✨
+                    className="px-6 py-3 rounded-2xl bg-foreground/80 backdrop-blur-sm text-background text-sm font-medium shadow-lg animate-[toastFadeInOut_1s_ease-in-out_forwards]">已保存到回忆 ✨
                                     </div>
             </div>}
         </div>

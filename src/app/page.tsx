@@ -17,6 +17,7 @@ import {
     X,
     Wind,
     Upload,
+    Sparkles,
 } from "lucide-react";
 
 import Image from "next/image";
@@ -285,24 +286,12 @@ export default function HomePage() {
             {/* Header */}
             <header
                 className="sticky top-0 z-50 bg-card/80 backdrop-blur-md border-b border-border/50 px-4 py-3">
-                <div className="max-w-2xl mx-auto flex items-center">
-                    <div className="flex items-center gap-2">
-                        <h1
-                            className="text-lg font-semibold text-foreground tracking-tight"
-                            style={{
-                                fontFamily: "\"Noto Serif SC\", serif",
-                                fontSize: "16px",
-                                textAlign: "left",
-                                fontWeight: "bold"
-                            }}>我的回忆</h1>
-                        <span
-                            className="text-xs text-muted-foreground ml-1"
-                            style={{
-                                fontSize: "10px",
-                                textAlign: "left"
-                            }}>
-                            {plogs.length}条</span>
+                <div className="max-w-2xl mx-auto flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                        <span className="text-lg">✨</span>
+                        <h1 className="text-lg font-semibold text-foreground tracking-tight">Multimemo</h1>
                     </div>
+                    <span className="text-xs text-muted-foreground">{plogs.length} 个回忆</span>
                 </div>
             </header>
 
@@ -312,9 +301,9 @@ export default function HomePage() {
                     className="mb-3 cursor-pointer group"
                     onClick={handleUploadClick}>
                     <div
-                        className="flex items-center gap-4 p-4 rounded-2xl bg-card border border-border/40 shadow-sm hover:shadow-md transition-morandi"
+                        className="flex items-center gap-4 p-4 rounded-2xl bg-card border border-border/40 shadow-sm hover:shadow-md transition-all duration-300"
                         style={{
-                            boxShadow: "none"
+                            boxShadow: "0 2px 12px rgba(90, 130, 180, 0.08)"
                         }}>
                         {/* 2.5D Diary Icon */}
                         <div className="w-16 h-16 flex-shrink-0 relative">
@@ -327,23 +316,12 @@ export default function HomePage() {
                                 priority />
                         </div>
                         <div className="flex-1 min-w-0">
-                            <p
-                                className="text-foreground font-medium text-sm"
-                                style={{
-                                    fontFamily: "\"Noto Serif SC\", serif",
-                                    fontWeight: "bold",
-                                    fontSize: "18px"
-                                }}>上传记忆</p>
-                            <p
-                                className="text-xs text-muted-foreground mt-0.5"
-                                style={{
-                                    fontFamily: "\"Noto Serif SC\", serif",
-                                    fontSize: "11px"
-                                }}>选择照片，录音配文，制作你的图片日记</p>
+                            <p className="text-foreground font-medium text-sm">新增记录</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">选择照片，录音配文，制作你的图片日记</p>
                         </div>
                         <div
                             className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                            <ChevronRight className="w-4 h-4 text-foreground" />
+                            <ChevronRight className="w-4 h-4 text-primary" />
                         </div>
                     </div>
                 </div>
@@ -361,10 +339,7 @@ export default function HomePage() {
                   <div className="mb-4">
                     <button
                         onClick={() => setShowMonthPicker(!showMonthPicker)}
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary/10 text-xs text-foreground hover:bg-primary/20 transition-morandi"
-                        style={{
-                            fontFamily: "\"Noto Serif SC\", serif"
-                        }}>
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-accent/30 text-xs text-foreground hover:bg-accent/40 transition-colors">
                         <Clock className="w-3 h-3" />
                         {selectedMonth || "全部时间"}
                         <ChevronDown className="w-3 h-3" />
@@ -414,15 +389,10 @@ export default function HomePage() {
                                 {/* Day label */}
                                 <div className="flex items-center gap-2 mb-3 -ml-6">
                                     <div
-                                        className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 z-10">
+                                        className="w-6 h-6 rounded-full bg-accent/30 flex items-center justify-center flex-shrink-0 z-10">
                                         <div className="w-2 h-2 rounded-full bg-primary" />
                                     </div>
-                                    <span
-                                        className="text-sm font-medium text-foreground"
-                                        style={{
-                                            fontFamily: "\"Noto Serif SC\", serif",
-                                            fontWeight: "normal"
-                                        }}>{group.label}</span>
+                                    <span className="text-sm font-medium text-foreground">{group.label}</span>
                                 </div>
                                 {/* Cards */}
                                 <div className="ml-0">
@@ -452,7 +422,7 @@ export default function HomePage() {
                 </div>}
             </main>
             <footer className="py-3 text-center">
-                <p className="text-xs text-muted-foreground/50">Plog · 用声音记录每一帧</p>
+                <p className="text-xs text-muted-foreground/40">✨ 用声音记录每一帧</p>
             </footer>
 
             {/* Image Preview Lightbox */}
@@ -497,18 +467,18 @@ export default function HomePage() {
                 {activeTab === "upload" && <PlogApp key={uploadKey} />}
                 {activeTab === "chime" && <MemoryChime />}
                 <nav className="flex-shrink-0 border-t border-border bg-card/60 backdrop-blur-sm">
-                    <div className="flex items-center justify-around h-16">
-                        <button onClick={() => setActiveTab("upload")} className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-morandi ${activeTab === "upload" ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}>
-                            <Upload className="w-5 h-5" />
-                            <span className="text-xs">记忆上传</span>
-                        </button>
-                        <button onClick={() => setActiveTab("chime")} className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-morandi ${activeTab === "chime" ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}>
-                            <Wind className="w-5 h-5" />
-                            <span className="text-xs">记忆风铃</span>
-                        </button>
-                        <button onClick={() => setActiveTab("timeline")} className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-morandi ${activeTab === "timeline" ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}>
+                    <div className="flex items-center justify-around h-16 max-w-2xl mx-auto">
+                        <button onClick={() => setActiveTab("timeline")} className="flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors" style={{ color: activeTab === "timeline" ? "#33507A" : "rgba(51,80,122,0.4)" }}>
                             <Clock className="w-5 h-5" />
-                            <span className="text-xs">时光轴</span>
+                            <span className="text-xs">回忆</span>
+                        </button>
+                        <button onClick={() => { setActiveTab("upload"); setUploadKey(prev => prev + 1); }} className="flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors" style={{ color: activeTab === "upload" ? "#33507A" : "rgba(51,80,122,0.4)" }}>
+                            <Sparkles className="w-5 h-5" />
+                            <span className="text-xs">记录</span>
+                        </button>
+                        <button onClick={() => setActiveTab("chime")} className="flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors" style={{ color: activeTab === "chime" ? "#33507A" : "rgba(51,80,122,0.4)" }}>
+                            <Wind className="w-5 h-5" />
+                            <span className="text-xs">风铃</span>
                         </button>
                     </div>
                 </nav>
@@ -539,7 +509,8 @@ function PlogCard(
 ) {
     return (
         <div
-            className="rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-morandi group">
+            className="rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 group bg-card"
+            style={{ boxShadow: "0 2px 12px rgba(90, 130, 180, 0.08)" }}>
             {/* Image area - fully visible, no overlay */}
             <div
                 className="relative aspect-[4/3] overflow-hidden bg-muted/20 cursor-pointer"
@@ -566,7 +537,7 @@ function PlogCard(
             <div
                 className="p-3"
                 style={{
-                    background: "linear-gradient(to bottom, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.85) 100%)",
+                    background: "linear-gradient(to bottom, rgba(245,249,255,0.55) 0%, rgba(245,249,255,0.85) 100%)",
                     backdropFilter: "blur(16px)",
                     WebkitBackdropFilter: "blur(16px)",
                 }}
@@ -574,17 +545,14 @@ function PlogCard(
                 {/* Emotion tag + time row */}
                 <div className="flex items-center gap-1.5">
                     {plog.emotion && <span
-                        className="px-1.5 py-0.5 rounded-full bg-black/10 text-[10px] text-foreground/80 font-medium"
+                        className="px-1.5 py-0.5 rounded-full text-[10px] font-medium"
                         style={{
-                            fontFamily: "\"Noto Serif SC\", serif"
+                            background: "rgba(143,179,230,0.28)",
+                            color: "#2F5F9E",
                         }}>
                         {plog.emotion}
                     </span>}
-                    {showTime && <span
-                        className="text-[10px] text-foreground/50 flex items-center gap-0.5"
-                        style={{
-                            fontFamily: "\"Noto Serif SC\", serif"
-                        }}>
+                    {showTime && <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
                         <Clock className="w-2 h-2" />
                         {formatDateShort(plog.createdAt)}
                     </span>}
@@ -595,7 +563,7 @@ function PlogCard(
                             e.stopPropagation();
                             onPlay(plog);
                         }}
-                        className={`w-7 h-7 rounded-full flex items-center justify-center transition-morandi ${isPlaying ? "bg-primary text-primary-foreground scale-110 shadow-md" : "bg-black/10 text-foreground/70 hover:bg-black/20"}`}>
+                        className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-200 ${isPlaying ? "bg-primary text-primary-foreground scale-110 shadow-md" : "bg-accent/30 text-foreground/70 hover:bg-accent/50"}`}>
                         {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 ml-[1px]" />}
                     </button>}
                     {/* Delete button */}
@@ -605,7 +573,7 @@ function PlogCard(
                             onDelete(plog.id);
                         }}
                         disabled={isDeleting}
-                        className="w-7 h-7 rounded-full flex items-center justify-center text-foreground/30 hover:text-destructive hover:bg-destructive/10 transition-morandi disabled:opacity-50">
+                        className="w-7 h-7 rounded-full flex items-center justify-center text-foreground/30 hover:text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50">
                         {isDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
                     </button>
                 </div>
