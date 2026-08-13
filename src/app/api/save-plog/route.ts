@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { S3Storage } from "coze-coding-dev-sdk";
+import { S3Storage, LLMClient, Config } from "coze-coding-dev-sdk";
 import { getSupabaseClient } from "@/storage/database/supabase-client";
 
 export async function POST(request: NextRequest) {
@@ -12,6 +12,7 @@ export async function POST(request: NextRequest) {
       style,
       fontStyle,
       emotion,
+      entity,
     } = await request.json();
 
     if (!imageBase64) {
@@ -56,6 +57,47 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // Extract entity if not provided: use VLM to understand the image + LLM to extract core entity
+    let finalEntity = entity || null;
+    if (!finalEntity && rawText) {
+      try {
+        const config = new Config();
+        const llmClient = new LLMClient(config);
+
+        const messages = [
+          {
+            role: "user" as const,
+            content: [
+              {
+                type: "text" as const,
+                text: `分析这张图片和用户描述，提取出最能代表这个记忆的核心实体（一个具体的名词，如"草莓"、"五月天演唱会"、"落日"、"咖啡"等）。只返回实体名称，不超过10个字，不要有任何额外解释。\n\n用户描述：${rawText}`,
+              },
+              {
+                type: "image_url" as const,
+                image_url: {
+                  url: `data:image/png;base64,${imgBase64Data}`,
+                  detail: "high" as const,
+                },
+              },
+            ],
+          },
+        ];
+
+        const response = await llmClient.invoke(messages, {
+          model: "doubao-seed-2-0-lite-260215",
+          temperature: 0.3,
+        });
+
+        finalEntity = response.content?.trim() || null;
+        if (finalEntity && finalEntity.length > 20) {
+          finalEntity = finalEntity.slice(0, 20);
+        }
+      } catch (extractErr) {
+        console.error("Entity extraction error:", extractErr);
+        // Non-critical: proceed without entity if extraction fails
+      }
+    }
+
     // Save metadata to database
     const client = getSupabaseClient();
     const { data, error } = await client
@@ -68,6 +110,7 @@ export async function POST(request: NextRequest) {
         style: style || "cute",
         font_style: fontStyle || "literary",
         emotion: emotion || null,
+        entity: finalEntity,
       })
       .select("id")
       .single();
@@ -87,6 +130,7 @@ export async function POST(request: NextRequest) {
       imageKey,
       audioKey,
       downloadUrl,
+      entity: finalEntity,
     });
   } catch (error: unknown) {
     const message =

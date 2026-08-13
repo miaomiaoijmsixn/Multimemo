@@ -15,10 +15,14 @@ import {
     ChevronRight,
     Download,
     X,
+    Wind,
+    Upload,
 } from "lucide-react";
 
 import Image from "next/image";
 import { saveUploadUrls } from "@/lib/upload-store";
+import PlogApp from "@/components/PlogApp";
+import MemoryChime from "@/components/MemoryChime";
 
 interface PlogItem {
     id: string;
@@ -114,6 +118,8 @@ export default function HomePage() {
     const [previewPlog, setPreviewPlog] = useState<PlogItem | null>(null);
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const timelineRef = useRef<HTMLDivElement>(null);
+    const [activeTab, setActiveTab] = useState<"upload" | "chime" | "timeline">("timeline");
+    const [uploadKey, setUploadKey] = useState(0);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const fetchPlogs = useCallback(async () => {
         setIsLoading(true);
@@ -233,7 +239,8 @@ export default function HomePage() {
             } catch {
                 // IndexedDB failed, fallback: navigate and let user pick again
             }
-            window.location.href = "/create?upload=1";
+            setActiveTab("upload");
+            setUploadKey(prev => prev + 1);
         }
 
         if (fileInputRef.current) fileInputRef.current.value = "";
@@ -274,6 +281,7 @@ export default function HomePage() {
 
     return (
         <div className="min-h-screen bg-background flex flex-col">
+            {activeTab === "timeline" && (<>
             {/* Header */}
             <header
                 className="sticky top-0 z-50 bg-card/80 backdrop-blur-md border-b border-border/50 px-4 py-3">
@@ -485,6 +493,25 @@ export default function HomePage() {
                     )}
                 </div>
             )}
+                </>)}
+                {activeTab === "upload" && <PlogApp key={uploadKey} />}
+                {activeTab === "chime" && <MemoryChime />}
+                <nav className="flex-shrink-0 border-t border-border bg-card/60 backdrop-blur-sm">
+                    <div className="flex items-center justify-around h-16">
+                        <button onClick={() => setActiveTab("upload")} className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-morandi ${activeTab === "upload" ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}>
+                            <Upload className="w-5 h-5" />
+                            <span className="text-xs">记忆上传</span>
+                        </button>
+                        <button onClick={() => setActiveTab("chime")} className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-morandi ${activeTab === "chime" ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}>
+                            <Wind className="w-5 h-5" />
+                            <span className="text-xs">记忆风铃</span>
+                        </button>
+                        <button onClick={() => setActiveTab("timeline")} className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-morandi ${activeTab === "timeline" ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}>
+                            <Clock className="w-5 h-5" />
+                            <span className="text-xs">时光轴</span>
+                        </button>
+                    </div>
+                </nav>
         </div>
     );
 }

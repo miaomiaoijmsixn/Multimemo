@@ -19,6 +19,7 @@ export const plogs = pgTable(
     style: varchar("style", { length: 20 }).notNull().default("cute"),
     font_style: varchar("font_style", { length: 20 }).notNull().default("literary"),
     emotion: varchar("emotion", { length: 20 }),
+    entity: varchar("entity", { length: 100 }),
     created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
