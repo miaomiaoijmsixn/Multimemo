@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, Suspense } from "react";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -417,7 +417,7 @@ export default function HomePage() {
                 </div>
             )}
                 </>)}
-                {activeTab === "upload" && <PlogApp embedded onSave={() => { fetchPlogs(); }} />}
+                {activeTab === "upload" && <Suspense><PlogApp embedded onSave={() => { fetchPlogs(); }} /></Suspense>}
                 {activeTab === "chime" && <MemoryChime />}
                 </div>
                 <nav
