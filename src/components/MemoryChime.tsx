@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect, useCallback } from "react";
-import { Loader2, X } from "lucide-react";
+import { Loader2, X, Eye } from "lucide-react";
 
 interface PlogItem {
     id: string;
@@ -174,6 +174,7 @@ export default function MemoryChime() {
     const [groups, setGroups] = useState<EntityGroup[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [selectedGroup, setSelectedGroup] = useState<EntityGroup | null>(null);
+    const [previewImage, setPreviewImage] = useState<string | null>(null);
 
 
     const fetchGroups = useCallback(async () => {
@@ -425,7 +426,8 @@ export default function MemoryChime() {
                             style={{
                                 background: "rgba(255,255,255,0.55)"
                             }}>
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3 flex-1 min-w-0">
                                 {plog.emotion && <span
                                     className="text-[10px] px-2 py-0.5 rounded-full text-[#2f5f9e] shrink-0"
                                     style={{
@@ -434,8 +436,15 @@ export default function MemoryChime() {
                                     {plog.emotion}
                                 </span>}
                                 <span className="text-[10px] text-[#33507a]/50 shrink-0">
-                                    {new Date(plog.createdAt).toLocaleDateString("zh-CN", { month: "short", day: "numeric" })}
+                                    {new Date(plog.createdAt).toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric" })}
+                                    {plog.entity && <span className="ml-1"> · {plog.entity}</span>}
                                 </span>
+                            </div>
+                            {plog.imageUrl && <button
+                                onClick={(e) => { e.stopPropagation(); setPreviewImage(plog.imageUrl); }}
+                                className="shrink-0 w-6 h-6 rounded-full bg-[#33507a]/8 flex items-center justify-center text-[#33507a]/50 hover:bg-[#33507a]/15 hover:text-[#33507a]/80 transition-colors">
+                                <Eye className="w-3 h-3" />
+                            </button>}
                             </div>
                             {plog.audioUrl ? <audio
                                 controls
@@ -448,6 +457,20 @@ export default function MemoryChime() {
                         </div>)}
                     </div>
                 </div>
+            </div>}
+            {previewImage && <div
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+                onClick={() => setPreviewImage(null)}>
+                <button
+                    onClick={() => setPreviewImage(null)}
+                    className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-white hover:bg-white/30 transition-colors">
+                    <X className="w-5 h-5" />
+                </button>
+                <img
+                    src={previewImage}
+                    alt="记忆图片"
+                    className="max-w-[90vw] max-h-[80vh] rounded-2xl object-contain shadow-2xl"
+                    onClick={(e) => e.stopPropagation()} />
             </div>}
         </div>
     );
