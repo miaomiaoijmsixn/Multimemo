@@ -363,7 +363,7 @@ export default function MemoryChime() {
                                 background: `${c.color}${c.emoji ? "30" : "22"}`,
                                 boxShadow: "0 6px 16px rgba(70,110,160,0.2), inset 0 1px 4px rgba(255,255,255,0.7)"
                             }}>
-                            ☕️
+                            {c.emoji}
                         </div>
                         {}
                         {c.entity && <div
