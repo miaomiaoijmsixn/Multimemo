@@ -8,7 +8,6 @@ import {
     Mic,
     MicOff,
     Upload,
-    Download,
     ImagePlus,
     Loader2,
     X,
@@ -231,7 +230,7 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
     return lines;
 }
 
-export default function PlogApp() {
+export default function PlogApp({ embedded = false }: { embedded?: boolean }) {
     const [images, setImages] = useState<ImageItem[]>([]);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [textStyle, setTextStyle] = useState<TextStyle>("light");
@@ -925,25 +924,36 @@ export default function PlogApp() {
     const displayText = isPolishing ? streamingText : currentImage?.polishedText || currentImage?.text || "";
 
     return (
-        <div className="min-h-screen bg-background flex flex-col">
+        <div
+            className={embedded ? "flex flex-col min-h-full bg-transparent" : "min-h-screen flex flex-col"}
+            style={embedded ? undefined : { background: "url('/dream-bg.svg') center / cover fixed" }}>
             {}
             <header
-                className="sticky top-0 z-50 bg-card/80 backdrop-blur-md border-b border-border/50 px-4 py-3">
+                className="sticky top-0 z-50 backdrop-blur-xl backdrop-saturate-150 bg-white/55 border-b border-white/60 px-4 py-3">
                 <div className="max-w-2xl mx-auto flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                        <Link
-                            href="/"
-                            className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center hover:bg-primary/20 transition-morandi"
-                            title="我的回忆">
-                            <ChevronLeft className="w-4 h-4 text-foreground" />
-                        </Link>
-                        <h1
-                            className="text-lg font-semibold text-foreground tracking-tight"
-                            style={{
-                                fontFamily: "\"Noto Serif SC\", serif",
-                                fontSize: "16px"
-                            }}>制作 Plog
-                                                                                                                            </h1>
+                        {embedded ? (
+                            <h1
+                                className="font-bold text-[#33507a]"
+                                style={{
+                                    fontFamily: "\"Noto Serif SC\", serif",
+                                    fontSize: "19px",
+                                    letterSpacing: "0.5px"
+                                }}>Multimemo</h1>
+                        ) : (<>
+                            <Link
+                                href="/"
+                                className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center hover:bg-primary/20 transition-morandi"
+                                title="我的回忆">
+                                <ChevronLeft className="w-4 h-4 text-foreground" />
+                            </Link>
+                            <h1
+                                className="text-lg font-semibold text-foreground tracking-tight"
+                                style={{
+                                    fontFamily: "\"Noto Serif SC\", serif",
+                                    fontSize: "16px"
+                                }}>制作 Plog</h1>
+                        </>)}
                     </div>
                     <div className="flex items-center gap-2">
                         <input
@@ -953,7 +963,7 @@ export default function PlogApp() {
                             multiple
                             className="hidden"
                             onChange={handleFileChange} />
-                        <Button
+                        {!embedded && <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => fileInputRef.current?.click()}
@@ -964,20 +974,20 @@ export default function PlogApp() {
                                 style={{
                                     fontFamily: "\"Noto Serif SC\", serif"
                                 }}>添加</span>
-                        </Button>
+                        </Button>}
                     </div>
                 </div>
             </header>
             {}
-            <main className="flex-1 flex flex-col max-w-2xl mx-auto w-full px-4 py-4 gap-4">
+            <main className="flex-1 flex flex-col max-w-2xl mx-auto w-full px-4 pt-4 pb-6 gap-4">
                 {}
                 {showUploadHint && <div
-                    className="flex-1 flex flex-col items-center justify-center gap-6 py-20 cursor-pointer group"
+                    className="flex-1 flex flex-col items-center justify-center gap-4 py-6 cursor-pointer group"
                     onClick={() => fileInputRef.current?.click()}>
                     <div
-                        className="w-24 h-24 rounded-3xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-morandi">
+                        className="w-20 h-20 rounded-3xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-morandi">
                         <Upload
-                            className="w-10 h-10 text-primary/60 group-hover:text-primary/80 transition-morandi" />
+                            className="w-8 h-8 text-primary/60 group-hover:text-primary/80 transition-morandi" />
                     </div>
                     <div className="text-center">
                         <p className="text-foreground font-medium mb-1">从相册选择照片</p>
@@ -1040,10 +1050,14 @@ export default function PlogApp() {
                             onClick={isRecording ? stopRecording : startRecording}
                             disabled={isTranscribing || isPolishing}
                             className={`
-                    w-14 h-14 rounded-full flex items-center justify-center shadow-lg
+                    w-14 h-14 rounded-full flex items-center justify-center backdrop-blur-md border border-white/70
                     transition-morandi disabled:opacity-50 disabled:cursor-not-allowed
-                    ${isRecording ? "bg-destructive text-white animate-pulse-record" : "bg-primary text-primary-foreground hover:bg-primary/90"}
-                  `}>
+                    ${isRecording ? "animate-pulse-record text-[#d05a72]" : "text-[#33507a] hover:bg-white/70"}
+                  `}
+                            style={{
+                                background: "rgba(255,255,255,0.55)",
+                                boxShadow: "0 8px 20px rgba(90,130,180,0.25), inset 0 1px 3px rgba(255,255,255,0.85)"
+                            }}>
                             {isRecording ? <MicOff className="w-5 h-5" /> : isTranscribing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Mic className="w-5 h-5" />}
                         </button>
                         {isRecording && <p className="text-center text-xs text-muted-foreground mt-2">点击停止录音</p>}
@@ -1263,35 +1277,35 @@ export default function PlogApp() {
                         </div>
                     </div>}
                     {}
-                    {}
                     <Button
                         onClick={handleSave}
                         disabled={isSaving || !(currentImage?.polishedText || currentImage?.text)}
-                        className="w-full py-6 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm gap-2 shadow-md disabled:opacity-50"
+                        className="w-full py-6 rounded-full border-0 text-white font-medium text-sm gap-2 disabled:opacity-80"
                         style={{
-                            fontFamily: "\"Noto Serif SC\", serif"
+                            fontFamily: "\"Noto Serif SC\", serif",
+                            background: "linear-gradient(120deg, #7faee0, #5c93d8)",
+                            boxShadow: "0 8px 22px rgba(92,147,216,0.5)"
                         }}>
                         {isSaving ? <>
                             <Loader2 className="w-4 h-4 animate-spin" />保存中...
                                                                                                                                 </> : <>
-                            <Download className="w-4 h-4" />保存
+                            <span className="text-base leading-none">✦</span>珍藏记忆
                                                                                                                                 </>}
                     </Button>
-                    {!displayText && !isTranscribing && !isPolishing && <div className="text-center py-4">
+                    {!displayText && !isTranscribing && !isPolishing && <div className="text-center py-2">
                         <p className="text-sm text-muted-foreground">点击麦克风图标，为这张照片录制一段话</p>
                         <p className="text-xs text-muted-foreground/60 mt-1">AI 将识别语音并排版在图片上</p>
                     </div>}
                 </>
             </main>
-            <footer className="py-3 text-center">
+            {!embedded && <footer className="py-3 text-center">
                 <p className="text-xs text-muted-foreground/50">Plog · 用声音记录每一帧</p>
-            </footer>
+            </footer>}
             {}
             {showSaveToast && <div
-                className="fixed inset-0 z-[999] flex items-center justify-center pointer-events-none">
+                className="absolute inset-0 z-[999] flex items-center justify-center pointer-events-none">
                 <div
-                    className="px-6 py-3 rounded-2xl bg-foreground/80 backdrop-blur-sm text-background text-sm font-medium shadow-lg animate-[toastFadeInOut_1s_ease-in-out_forwards]">已同步到"我的回忆"啦✨
-                                    </div>
+                    className="px-6 py-3 rounded-2xl bg-foreground/80 backdrop-blur-sm text-background text-sm font-medium shadow-lg animate-[toastFadeInOut_1s_ease-in-out_forwards]">{'已同步到"我的回忆"啦✨'}</div>
             </div>}
         </div>
     );

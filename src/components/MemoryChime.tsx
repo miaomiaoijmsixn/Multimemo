@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect, useCallback } from "react";
-import { Loader2, X, Sparkles, ImageIcon } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 
 interface PlogItem {
     id: string;
@@ -20,27 +20,27 @@ interface EntityGroup {
     plogs: PlogItem[];
 }
 
-// 实体对应的可爱装饰物件配置
-const ENTITY_DECORATIONS: Record<string, { emoji: string; color: string; bgColor: string }> = {
-    default: { emoji: "🌟", color: "#E8D5B7", bgColor: "rgba(232,213,183,0.15)" },
-    food: { emoji: "🍓", color: "#F4A7A0", bgColor: "rgba(244,167,160,0.15)" },
-    drink: { emoji: "🧋", color: "#C4A882", bgColor: "rgba(196,168,130,0.15)" },
-    travel: { emoji: "✈️", color: "#A8C4D8", bgColor: "rgba(168,196,216,0.15)" },
-    music: { emoji: "🎵", color: "#D4A8C8", bgColor: "rgba(212,168,200,0.15)" },
-    nature: { emoji: "🌿", color: "#B8C9A8", bgColor: "rgba(184,201,168,0.15)" },
-    pet: { emoji: "🐱", color: "#E8C8A0", bgColor: "rgba(232,200,160,0.15)" },
-    book: { emoji: "📖", color: "#C8B8A8", bgColor: "rgba(200,184,168,0.15)" },
-    art: { emoji: "🎨", color: "#E0B8C8", bgColor: "rgba(224,184,200,0.15)" },
-    celebration: { emoji: "🎉", color: "#E8C8A8", bgColor: "rgba(232,200,168,0.15)" },
-    sunset: { emoji: "🌅", color: "#E8B898", bgColor: "rgba(232,184,152,0.15)" },
-    flower: { emoji: "🌸", color: "#F0C8C8", bgColor: "rgba(240,200,200,0.15)" },
-    coffee: { emoji: "☕", color: "#C8B8A0", bgColor: "rgba(200,184,160,0.15)" },
-    sky: { emoji: "☁️", color: "#C8D8E8", bgColor: "rgba(200,216,232,0.15)" },
-    ocean: { emoji: "🌊", color: "#A8C8D8", bgColor: "rgba(168,200,216,0.15)" },
-    city: { emoji: "🏙️", color: "#B8B8C8", bgColor: "rgba(184,184,200,0.15)" },
-    animal: { emoji: "🐰", color: "#E0D0B8", bgColor: "rgba(224,208,184,0.15)" },
-    star: { emoji: "⭐", color: "#E8D888", bgColor: "rgba(232,216,136,0.15)" },
-    heart: { emoji: "💕", color: "#E8B8C0", bgColor: "rgba(232,184,192,0.15)" },
+// 实体对应的梦核蓝调装饰配置：emoji + 吊坠泡泡颜色
+const ENTITY_DECORATIONS: Record<string, { emoji: string; color: string }> = {
+    default: { emoji: "⭐", color: "#B9D1F0" },
+    food: { emoji: "🍓", color: "#8FB3E6" },
+    drink: { emoji: "🧋", color: "#7FAEE0" },
+    travel: { emoji: "✈️", color: "#6FA0DE" },
+    music: { emoji: "🎵", color: "#6FA0DE" },
+    nature: { emoji: "🌿", color: "#A9C8F2" },
+    pet: { emoji: "🐱", color: "#7FAEE0" },
+    book: { emoji: "📖", color: "#4F86CC" },
+    art: { emoji: "🎨", color: "#8FB3E6" },
+    celebration: { emoji: "🎉", color: "#6FA0DE" },
+    sunset: { emoji: "🌅", color: "#8FB3E6" },
+    flower: { emoji: "🌸", color: "#A9C8F2" },
+    coffee: { emoji: "☕", color: "#5C93D8" },
+    sky: { emoji: "☁️", color: "#B9D1F0" },
+    ocean: { emoji: "🌊", color: "#5C93D8" },
+    city: { emoji: "🏙️", color: "#6FA0DE" },
+    animal: { emoji: "🐰", color: "#A9C8F2" },
+    star: { emoji: "⭐", color: "#B9D1F0" },
+    heart: { emoji: "💕", color: "#8FB3E6" },
 };
 
 // 根据实体名称自动匹配装饰类型
@@ -73,6 +73,9 @@ function guessEntityType(entity: string): keyof typeof ENTITY_DECORATIONS {
     return "default";
 }
 
+// 让吊坠丝线长短错落，形成风铃般的层次
+const THREAD_LENGTHS = [62, 42, 88, 58, 108, 70, 96];
+
 export default function MemoryChime() {
     const [groups, setGroups] = useState<EntityGroup[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -101,7 +104,7 @@ export default function MemoryChime() {
 
             setGroups(sorted);
         } catch (err) {
-            console.error("Fetch chime groups error:", err);
+            console.warn("Fetch chime groups error:", err);
         } finally {
             setIsLoading(false);
         }
@@ -117,112 +120,166 @@ export default function MemoryChime() {
         return () => { window.removeEventListener("focus", handleFocus); };
     }, [fetchGroups]);
 
+    const hasGroups = groups.length > 0;
+
+    // 空状态也展示风铃，只是吊坠没有 emoji
+    const placeholderCharms = [0, 1, 2, 3, 4, 5].map((i) => ({
+        key: `ph-${i}`,
+        emoji: "",
+        entity: "",
+        count: 0,
+        color: "#a9c8f2",
+        thread: THREAD_LENGTHS[i % THREAD_LENGTHS.length],
+        group: null as EntityGroup | null,
+    }));
+
+    const charms = hasGroups
+        ? groups.map((group, i) => {
+            const decoration = ENTITY_DECORATIONS[guessEntityType(group.entity)] || ENTITY_DECORATIONS.default;
+            return {
+                key: group.entity,
+                emoji: decoration.emoji,
+                entity: group.entity,
+                count: group.plogs.length,
+                color: decoration.color,
+                thread: THREAD_LENGTHS[i % THREAD_LENGTHS.length],
+                group,
+            };
+        })
+        : placeholderCharms;
+
     if (isLoading) {
         return (
-            <div className="flex flex-col items-center justify-center py-20 gap-3">
+            <div className="flex flex-col items-center justify-center flex-1 gap-3">
                 <Loader2 className="w-8 h-8 text-primary animate-spin" />
-                <p className="text-sm text-muted-foreground">正在收集记忆碎片...</p>
-            </div>
-        );
-    }
-
-    if (groups.length === 0) {
-        return (
-            <div className="flex flex-col items-center justify-center py-20 gap-4">
-                <div className="w-24 h-24 rounded-full bg-muted/30 flex items-center justify-center">
-                    <Sparkles className="w-10 h-10 text-muted-foreground/30" />
-                </div>
-                <p className="text-foreground font-medium">还没有记忆风铃</p>
-                <p className="text-sm text-muted-foreground text-center px-8">
-                    上传照片和录音，AI会自动提取记忆实体<br />相同实体的记忆会挂在同一串风铃上
-                </p>
+                <p className="text-sm text-foreground/60">正在收集记忆碎片...</p>
             </div>
         );
     }
 
     return (
-        <div className="relative min-h-[calc(100vh-100px)]">
-            {/* 风铃装饰展示区 */}
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4 p-4">
-                {groups.map((group) => {
-                    const decoration = ENTITY_DECORATIONS[guessEntityType(group.entity)] || ENTITY_DECORATIONS.default;
-                    return (
-                        <button
-                            key={group.entity}
-                            onClick={() => setSelectedGroup(group)}
-                            className="flex flex-col items-center gap-2 p-3 rounded-2xl transition-all duration-300 hover:scale-110 active:scale-95"
-                            style={{ backgroundColor: decoration.bgColor }}
-                        >
-                            {/* 悬挂丝线 */}
-                            <div className="w-0.5 h-6 rounded-full opacity-30" style={{ backgroundColor: decoration.color }} />
-                            {/* 装饰物件 */}
-                            <div
-                                className="w-16 h-16 rounded-full flex items-center justify-center text-2xl shadow-sm transition-shadow duration-300 hover:shadow-md"
-                                style={{
-                                    backgroundColor: `${decoration.color}25`,
-                                    border: `2px solid ${decoration.color}40`,
-                                }}
-                            >
-                                {decoration.emoji}
-                            </div>
-                            {/* 实体名称 */}
-                            <span className="text-xs text-foreground/70 font-medium truncate max-w-[80px] text-center">
-                                {group.entity}
-                            </span>
-                            {/* 记忆数量 */}
-                            <span className="text-[10px] text-muted-foreground/60">
-                                {group.plogs.length}个记忆
-                            </span>
-                        </button>
-                    );
-                })}
+        <div className="relative min-h-full flex flex-col">
+            {/* ===== Header ===== */}
+            <div
+                className="sticky top-0 z-20 px-5 pt-4 pb-3 border-b border-white/60"
+                style={{
+                    background: "rgba(255,255,255,0.5)",
+                    backdropFilter: "blur(18px) saturate(160%)",
+                    WebkitBackdropFilter: "blur(18px) saturate(160%)",
+                }}>
+                <h1 className="text-lg font-bold text-[#33507a]" style={{ fontSize: "19px" }}>记忆风铃</h1>
             </div>
 
-            {/* 浮窗 - 显示关联记忆 */}
-            {selectedGroup && (
-                <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-                    {/* 半透明遮罩 */}
+            {/* ===== Chime scene ===== */}
+            <div className="relative flex-1 pb-10">
+                {/* 环境星光 */}
+                <div className="pointer-events-none absolute inset-0 z-0">
+                    <span className="absolute top-5 left-8 w-1 h-1 rounded-full bg-white animate-sparkle" style={{ boxShadow: "0 0 6px 2px rgba(255,255,255,0.8)" }} />
+                    <span className="absolute top-16 right-10 w-[3px] h-[3px] rounded-full bg-white animate-sparkle" style={{ boxShadow: "0 0 6px 2px rgba(255,255,255,0.8)", animationDelay: "0.4s" }} />
+                    <span className="absolute top-32 left-16 w-[3px] h-[3px] rounded-full bg-white animate-sparkle" style={{ boxShadow: "0 0 5px 2px rgba(255,255,255,0.7)", animationDelay: "0.9s" }} />
+                    <span className="absolute top-4 right-24 w-[3px] h-[3px] rounded-full bg-white animate-sparkle" style={{ boxShadow: "0 0 5px 2px rgba(255,255,255,0.7)", animationDelay: "1.2s" }} />
+                    <span className="absolute top-44 right-1/3 w-1 h-1 rounded-full bg-white animate-sparkle" style={{ boxShadow: "0 0 6px 2px rgba(255,255,255,0.75)", animationDelay: "1.6s" }} />
+                </div>
+
+                {/* 悬挂线 + 华盖 */}
+                <div className="relative z-10 flex flex-col items-center pt-6">
+                    <div className="w-[1.5px] h-5" style={{ background: "rgba(70,110,160,0.4)" }} />
                     <div
-                        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+                        className="animate-chime-float relative overflow-hidden border border-white/60"
+                        style={{
+                            width: "196px",
+                            height: "98px",
+                            borderRadius: "98px 98px 8px 8px",
+                            background: "linear-gradient(160deg,#cfe3fb 0%,#a9c8f2 55%,#8fb3e6 100%)",
+                            boxShadow: "0 14px 34px rgba(90,130,190,0.35), inset 0 2px 12px rgba(255,255,255,0.6)",
+                        }}>
+                        <div style={{ position: "absolute", top: "10px", left: "24px", width: "64px", height: "26px", background: "rgba(255,255,255,0.5)", borderRadius: "50%", filter: "blur(3px)" }} />
+                    </div>
+                </div>
+
+                {/* 吊坠们 */}
+                <div className="animate-chime-float relative z-10 flex justify-center items-start gap-3 flex-wrap px-3 pt-2 pb-3">
+                    {charms.map((c) => (
+                        <button
+                            key={c.key}
+                            onClick={() => c.group && setSelectedGroup(c.group)}
+                            disabled={!c.group}
+                            className="flex flex-col items-center flex-shrink-0 transition-transform duration-300 hover:-translate-y-0.5 active:scale-95 disabled:cursor-default disabled:hover:translate-y-0">
+                            {/* 丝线 */}
+                            <div
+                                className="w-[1.5px]"
+                                style={{ height: `${c.thread}px`, background: "linear-gradient(to bottom,rgba(70,110,160,0.4),rgba(70,110,160,0.12))" }} />
+                            {/* 泡泡吊坠 */}
+                            <div
+                                className="w-[50px] h-[50px] rounded-full flex items-center justify-center text-[22px] border-[1.5px] border-white/85"
+                                style={{
+                                    background: `${c.color}${c.emoji ? "30" : "22"}`,
+                                    boxShadow: "0 6px 16px rgba(70,110,160,0.2), inset 0 1px 4px rgba(255,255,255,0.7)",
+                                }}>
+                                {c.emoji}
+                            </div>
+                            {/* 实体名 */}
+                            {c.entity && <div
+                                className="mt-1.5 text-[10px] font-medium text-white max-w-[52px] truncate"
+                                style={{ textShadow: "0 1px 4px rgba(20,45,90,0.4)" }}>
+                                {c.entity}
+                            </div>}
+                            {/* 数量 */}
+                            {c.count > 0 && <div className="text-[8.5px] text-white/80" style={{ textShadow: "0 1px 3px rgba(20,45,90,0.35)" }}>
+                                {c.count}个
+                            </div>}
+                        </button>
+                    ))}
+                </div>
+
+                <p
+                    className="relative z-10 text-center text-[11px] mt-5 text-white/85"
+                    style={{ textShadow: "0 1px 4px rgba(20,45,90,0.35)" }}>
+                    {hasGroups ? "轻触吊坠，唤醒同一段记忆" : "上传照片后，记忆会挂上风铃"}
+                </p>
+            </div>
+
+            {/* ===== 分组浮层（停在底部 tab 之上，不遮挡）===== */}
+            {selectedGroup && (
+                <div className="absolute inset-x-0 top-0 bottom-16 z-40 flex items-end justify-center">
+                    <div
+                        className="absolute inset-0 bg-[#1a2740]/25 backdrop-blur-sm"
                         onClick={() => setSelectedGroup(null)}
                     />
-                    {/* 浮窗内容 */}
                     <div
-                        className="relative w-full sm:max-w-lg max-h-[70vh] rounded-t-2xl sm:rounded-2xl p-5 overflow-y-auto animate-slide-up"
+                        className="relative w-full max-h-full rounded-t-3xl p-5 overflow-y-auto animate-slide-up border border-white/70"
                         style={{
-                            backgroundColor: "rgba(255,255,255,0.92)",
-                            backdropFilter: "blur(20px)",
-                            WebkitBackdropFilter: "blur(20px)",
+                            background: "rgba(245,249,255,0.94)",
+                            backdropFilter: "blur(24px) saturate(160%)",
+                            WebkitBackdropFilter: "blur(24px) saturate(160%)",
                         }}
                     >
-                        {/* 关闭按钮 */}
                         <button
                             onClick={() => setSelectedGroup(null)}
-                            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/5 flex items-center justify-center hover:bg-black/10 transition-colors"
+                            className="absolute top-3 right-3 w-8 h-8 rounded-full bg-[#33507a]/8 flex items-center justify-center text-[#33507a] hover:bg-[#33507a]/15 transition-colors"
                         >
                             <X className="w-4 h-4" />
                         </button>
 
-                        {/* 标题 */}
                         <div className="flex items-center gap-2 mb-4">
                             <span className="text-2xl">
-                                {ENTITY_DECORATIONS[guessEntityType(selectedGroup.entity)]?.emoji || "🌟"}
+                                {ENTITY_DECORATIONS[guessEntityType(selectedGroup.entity)]?.emoji || "⭐"}
                             </span>
-                            <h3 className="text-lg font-semibold text-foreground">{selectedGroup.entity}</h3>
-                            <span className="text-xs text-muted-foreground ml-1">
-                                {selectedGroup.plogs.length}个记忆
+                            <h3 className="text-lg font-semibold text-[#33507a]">{selectedGroup.entity}</h3>
+                            <span className="text-xs text-[#33507a]/55 ml-1">
+                                {selectedGroup.plogs.length} 个记忆
                             </span>
                         </div>
 
-                        {/* 记忆卡片列表 */}
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-2 gap-2.5">
                             {selectedGroup.plogs.map((plog) => (
                                 <div
                                     key={plog.id}
-                                    className="rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-shadow bg-white/60"
+                                    className="rounded-2xl overflow-hidden cursor-pointer shadow-[0_4px_14px_rgba(90,130,180,0.15)] hover:shadow-[0_6px_18px_rgba(90,130,180,0.22)] transition-shadow"
+                                    style={{ background: "rgba(255,255,255,0.6)" }}
                                     onClick={() => setPreviewPlog(plog)}
                                 >
-                                    <div className="aspect-square bg-muted/20 overflow-hidden">
+                                    <div className="aspect-square bg-white/30 overflow-hidden">
                                         <img
                                             src={plog.imageUrl}
                                             alt="记忆"
@@ -232,12 +289,12 @@ export default function MemoryChime() {
                                     </div>
                                     <div className="p-2">
                                         {plog.emotion && (
-                                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">
+                                            <span className="text-[9.5px] px-1.5 py-0.5 rounded-full text-[#2f5f9e]" style={{ background: "rgba(143,179,230,0.28)" }}>
                                                 {plog.emotion}
                                             </span>
                                         )}
                                         {plog.polishedText && (
-                                            <p className="text-xs text-foreground/70 mt-1 line-clamp-2"
+                                            <p className="text-xs text-[#33507a]/75 mt-1 line-clamp-2"
                                                 style={{ fontFamily: "\"Noto Serif SC\", serif" }}>
                                                 {plog.polishedText}
                                             </p>
@@ -250,10 +307,10 @@ export default function MemoryChime() {
                 </div>
             )}
 
-            {/* 图片预览 */}
+            {/* ===== 图片预览 ===== */}
             {previewPlog && (
                 <div
-                    className="fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+                    className="absolute inset-0 z-[70] bg-[#0f1a30]/85 backdrop-blur-sm flex items-center justify-center p-4"
                     onClick={() => setPreviewPlog(null)}
                 >
                     <button
