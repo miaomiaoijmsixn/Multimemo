@@ -11,16 +11,12 @@ import {
     Clock,
     Volume2,
     ChevronDown,
-    ChevronLeft,
-    ChevronRight,
     Download,
     X,
     Wind,
     Upload,
 } from "lucide-react";
 
-import Image from "next/image";
-import { saveUploadUrls } from "@/lib/upload-store";
 import PlogApp from "@/components/PlogApp";
 import MemoryChime from "@/components/MemoryChime";
 
@@ -118,9 +114,7 @@ export default function HomePage() {
     const [previewPlog, setPreviewPlog] = useState<PlogItem | null>(null);
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const timelineRef = useRef<HTMLDivElement>(null);
-    const [activeTab, setActiveTab] = useState<"upload" | "chime" | "timeline">("timeline");
-    const [uploadKey, setUploadKey] = useState(0);
-    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [activeTab, setActiveTab] = useState<"upload" | "chime" | "timeline">("upload");
     const fetchPlogs = useCallback(async () => {
         setIsLoading(true);
 
@@ -135,7 +129,7 @@ export default function HomePage() {
             const data = await res.json();
             setPlogs(data.plogs || []);
         } catch (err) {
-            console.error("Fetch plogs error:", err);
+            console.warn("Fetch plogs error:", err);
         } finally {
             setIsLoading(false);
         }
@@ -211,41 +205,6 @@ export default function HomePage() {
         }
     }, [playingId]);
 
-    /* Click upload entry → open file picker directly */
-    const handleUploadClick = useCallback(() => {
-        fileInputRef.current?.click();
-    }, []);
-
-    /* After files are selected → save to IndexedDB → navigate to create page */
-    const handleFileSelected = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const files = e.target.files;
-        if (!files || files.length === 0) return;
-
-        const imageDataUrls: string[] = [];
-        for (const file of Array.from(files)) {
-            if (file.type.startsWith("image/")) {
-                const dataUrl = await new Promise<string>((resolve) => {
-                    const reader = new FileReader();
-                    reader.onload = () => resolve(reader.result as string);
-                    reader.readAsDataURL(file);
-                });
-                imageDataUrls.push(dataUrl);
-            }
-        }
-
-        if (imageDataUrls.length > 0) {
-            try {
-                await saveUploadUrls(imageDataUrls);
-            } catch {
-                // IndexedDB failed, fallback: navigate and let user pick again
-            }
-            setActiveTab("upload");
-            setUploadKey(prev => prev + 1);
-        }
-
-        if (fileInputRef.current) fileInputRef.current.value = "";
-    }, []);
-
     const scrollToMonth = useCallback((monthKey: string) => {
         setSelectedMonth(monthKey);
         setShowMonthPicker(false);
@@ -280,11 +239,13 @@ export default function HomePage() {
     const availableMonths = getAvailableMonths(plogs);
 
     return (
-        <div className="min-h-screen bg-background flex flex-col">
+        <div className="mm-stage">
+        <div className="mm-phone">
+        <div className="mm-scroll">
             {activeTab === "timeline" && (<>
             {/* Header */}
             <header
-                className="sticky top-0 z-50 bg-card/80 backdrop-blur-md border-b border-border/50 px-4 py-3">
+                className="sticky top-0 z-50 backdrop-blur-xl backdrop-saturate-150 bg-white/55 border-b border-white/60 px-4 py-3">
                 <div className="max-w-2xl mx-auto flex items-center">
                     <div className="flex items-center gap-2">
                         <h1
@@ -307,61 +268,12 @@ export default function HomePage() {
             </header>
 
             <main ref={timelineRef} className="flex-1 max-w-2xl mx-auto w-full px-4 py-4">
-                {/* Upload entry */}
-                <div
-                    className="mb-3 cursor-pointer group"
-                    onClick={handleUploadClick}>
-                    <div
-                        className="flex items-center gap-4 p-4 rounded-2xl bg-card border border-border/40 shadow-sm hover:shadow-md transition-morandi"
-                        style={{
-                            boxShadow: "none"
-                        }}>
-                        {/* 2.5D Diary Icon */}
-                        <div className="w-16 h-16 flex-shrink-0 relative">
-                            <Image
-                                src="/diary-icon.png"
-                                alt="上传记忆"
-                                width={64}
-                                height={64}
-                                className="w-full h-full object-contain drop-shadow-md"
-                                priority />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                            <p
-                                className="text-foreground font-medium text-sm"
-                                style={{
-                                    fontFamily: "\"Noto Serif SC\", serif",
-                                    fontWeight: "bold",
-                                    fontSize: "18px"
-                                }}>上传记忆</p>
-                            <p
-                                className="text-xs text-muted-foreground mt-0.5"
-                                style={{
-                                    fontFamily: "\"Noto Serif SC\", serif",
-                                    fontSize: "11px"
-                                }}>选择照片，录音配文，制作你的图片日记</p>
-                        </div>
-                        <div
-                            className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                            <ChevronRight className="w-4 h-4 text-foreground" />
-                        </div>
-                    </div>
-                </div>
-                {/* Hidden file input */}
-                <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="hidden"
-                    onChange={handleFileSelected} />
-
-                {/* Month filter - below upload entry, left aligned */}
+                {/* Month filter */}
                 {availableMonths.length > 0 && (
                   <div className="mb-4">
                     <button
                         onClick={() => setShowMonthPicker(!showMonthPicker)}
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary/10 text-xs text-foreground hover:bg-primary/20 transition-morandi"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/50 border border-white/70 text-xs text-[#4a72ab] hover:bg-white/70 transition-morandi"
                         style={{
                             fontFamily: "\"Noto Serif SC\", serif"
                         }}>
@@ -401,22 +313,26 @@ export default function HomePage() {
                     </div>
                     <div className="text-center">
                         <p className="text-foreground font-medium mb-1">还没有记忆</p>
-                        <p className="text-sm text-muted-foreground">点击上方日记本，制作你的第一个 Plog</p>
+                        <p className="text-sm text-muted-foreground">点击下方「记忆上传」，制作你的第一个 Plog</p>
                     </div>
                 </div> : <div className="relative pl-6">
                     {/* Timeline line */}
-                    <div className="absolute left-3 top-0 bottom-0 w-0.5 bg-border/50" />
+                    <div
+                        className="absolute left-3 top-0 bottom-0 w-[1.5px]"
+                        style={{ background: "linear-gradient(to bottom, rgba(90,130,180,0.35), rgba(90,130,180,0.08))" }} />
                     {dayGroups.map(group => {
                         const monthKey = group.date.slice(0, 7);
 
                         return (
                             <div key={group.date} id={`day-${monthKey}`} className="mb-6 scroll-mt-20">
                                 {/* Day label */}
-                                <div className="flex items-center gap-2 mb-3 -ml-6">
+                                <div className="flex items-center gap-2 mb-3 -ml-[18px]">
                                     <div
-                                        className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 z-10">
-                                        <div className="w-2 h-2 rounded-full bg-primary" />
-                                    </div>
+                                        className="w-[15px] h-[15px] rounded-full flex-shrink-0 z-10"
+                                        style={{
+                                            background: "linear-gradient(150deg,#8fb3e6,#5c93d8)",
+                                            boxShadow: "0 0 0 3px rgba(255,255,255,0.6)",
+                                        }} />
                                     <span
                                         className="text-sm font-medium text-foreground"
                                         style={{
@@ -458,7 +374,7 @@ export default function HomePage() {
             {/* Image Preview Lightbox */}
             {previewPlog && (
                 <div
-                    className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+                    className="absolute inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
                     onClick={() => setPreviewPlog(null)}>
                     {/* Close button */}
                     <button
@@ -494,24 +410,32 @@ export default function HomePage() {
                 </div>
             )}
                 </>)}
-                {activeTab === "upload" && <PlogApp key={uploadKey} />}
+                {activeTab === "upload" && <PlogApp embedded />}
                 {activeTab === "chime" && <MemoryChime />}
-                <nav className="flex-shrink-0 border-t border-border bg-card/60 backdrop-blur-sm">
-                    <div className="flex items-center justify-around h-16">
-                        <button onClick={() => setActiveTab("upload")} className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-morandi ${activeTab === "upload" ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}>
-                            <Upload className="w-5 h-5" />
-                            <span className="text-xs">记忆上传</span>
+                </div>
+                <nav
+                    className="flex-shrink-0 border-t border-white/60 relative z-30"
+                    style={{
+                        background: "rgba(255,255,255,0.55)",
+                        backdropFilter: "blur(18px) saturate(160%)",
+                        WebkitBackdropFilter: "blur(18px) saturate(160%)",
+                    }}>
+                    <div className="flex items-center justify-around h-16 max-w-2xl mx-auto">
+                        <button onClick={() => setActiveTab("upload")} className={`flex flex-col items-center gap-1 px-4 py-2 rounded-xl transition-morandi ${activeTab === "upload" ? "text-[#33507a]" : "text-[#33507a]/40 hover:text-[#33507a]/70"}`}>
+                            <Upload className="w-[18px] h-[18px]" />
+                            <span className="text-[10px]">记忆上传</span>
                         </button>
-                        <button onClick={() => setActiveTab("chime")} className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-morandi ${activeTab === "chime" ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}>
-                            <Wind className="w-5 h-5" />
-                            <span className="text-xs">记忆风铃</span>
+                        <button onClick={() => setActiveTab("chime")} className={`flex flex-col items-center gap-1 px-4 py-2 rounded-xl transition-morandi ${activeTab === "chime" ? "text-[#33507a]" : "text-[#33507a]/40 hover:text-[#33507a]/70"}`}>
+                            <Wind className="w-[18px] h-[18px]" />
+                            <span className="text-[10px]">记忆风铃</span>
                         </button>
-                        <button onClick={() => setActiveTab("timeline")} className={`flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-morandi ${activeTab === "timeline" ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}>
-                            <Clock className="w-5 h-5" />
-                            <span className="text-xs">时光轴</span>
+                        <button onClick={() => setActiveTab("timeline")} className={`flex flex-col items-center gap-1 px-4 py-2 rounded-xl transition-morandi ${activeTab === "timeline" ? "text-[#33507a]" : "text-[#33507a]/40 hover:text-[#33507a]/70"}`}>
+                            <Clock className="w-[18px] h-[18px]" />
+                            <span className="text-[10px]">时光轴</span>
                         </button>
                     </div>
                 </nav>
+        </div>
         </div>
     );
 }
@@ -539,7 +463,8 @@ function PlogCard(
 ) {
     return (
         <div
-            className="rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-morandi group">
+            className="rounded-[20px] overflow-hidden border border-white/70 transition-morandi group"
+            style={{ boxShadow: "0 8px 20px rgba(90,130,180,0.14)" }}>
             {/* Image area - fully visible, no overlay */}
             <div
                 className="relative aspect-[4/3] overflow-hidden bg-muted/20 cursor-pointer"
@@ -574,14 +499,15 @@ function PlogCard(
                 {/* Emotion tag + time row */}
                 <div className="flex items-center gap-1.5">
                     {plog.emotion && <span
-                        className="px-1.5 py-0.5 rounded-full bg-black/10 text-[10px] text-foreground/80 font-medium"
+                        className="px-2 py-0.5 rounded-full text-[10px] text-[#2f5f9e] font-medium"
                         style={{
-                            fontFamily: "\"Noto Serif SC\", serif"
+                            fontFamily: "\"Noto Serif SC\", serif",
+                            background: "rgba(143,179,230,0.3)"
                         }}>
                         {plog.emotion}
                     </span>}
                     {showTime && <span
-                        className="text-[10px] text-foreground/50 flex items-center gap-0.5"
+                        className="text-[10px] text-[#33507a]/45 flex items-center gap-0.5"
                         style={{
                             fontFamily: "\"Noto Serif SC\", serif"
                         }}>
@@ -595,7 +521,7 @@ function PlogCard(
                             e.stopPropagation();
                             onPlay(plog);
                         }}
-                        className={`w-7 h-7 rounded-full flex items-center justify-center transition-morandi ${isPlaying ? "bg-primary text-primary-foreground scale-110 shadow-md" : "bg-black/10 text-foreground/70 hover:bg-black/20"}`}>
+                        className={`w-7 h-7 rounded-full flex items-center justify-center transition-morandi ${isPlaying ? "bg-primary text-primary-foreground scale-110 shadow-md" : "bg-[#8fb3e6]/25 text-[#5c7fb0] hover:bg-[#8fb3e6]/40"}`}>
                         {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 ml-[1px]" />}
                     </button>}
                     {/* Delete button */}
