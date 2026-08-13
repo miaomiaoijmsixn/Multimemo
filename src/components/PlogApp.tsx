@@ -230,7 +230,15 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
     return lines;
 }
 
-export default function PlogApp({ embedded = false }: { embedded?: boolean }) {
+export default function PlogApp(
+    {
+        embedded = false,
+        onSave,
+    }: {
+        embedded?: boolean;
+        onSave?: () => void;
+    }
+) {
     const [images, setImages] = useState<ImageItem[]>([]);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [textStyle, setTextStyle] = useState<TextStyle>("light");
@@ -862,8 +870,6 @@ export default function PlogApp({ embedded = false }: { embedded?: boolean }) {
             link.download = `plog_${Date.now()}.png`;
             link.click();
             URL.revokeObjectURL(blobUrl);
-
-            // 2. Cloud save: upload to S3 + save metadata (must complete before user navigates away)
             const imageBase64 = await blobToBase64(blob);
             let audioBase64: string | null = null;
 
@@ -872,15 +878,20 @@ export default function PlogApp({ embedded = false }: { embedded?: boolean }) {
                 audioBase64 = await blobToBase64(wavBlob);
             }
 
-            // Generate emotion tag
             let emotion = "";
 
             if (currentImage.polishedText) {
                 try {
                     const emotionRes = await fetch("/api/emotion", {
                         method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ text: currentImage.polishedText })
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify({
+                            text: currentImage.polishedText
+                        })
                     });
 
                     if (emotionRes.ok) {
@@ -890,10 +901,13 @@ export default function PlogApp({ embedded = false }: { embedded?: boolean }) {
                 } catch {}
             }
 
-            // Upload to S3 + save metadata
             const res = await fetch("/api/save-plog", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
                 body: JSON.stringify({
                     imageBase64,
                     audioBase64,
@@ -910,9 +924,9 @@ export default function PlogApp({ embedded = false }: { embedded?: boolean }) {
                 throw new Error(err.error || "云端保存失败");
             }
 
-            // 3. Show success toast
             setShowSaveToast(true);
             setTimeout(() => setShowSaveToast(false), 1000);
+            onSave?.();
         } catch (err) {
             console.error("Save error:", err);
             setErrorMessage("保存失败，请重试");
@@ -926,21 +940,21 @@ export default function PlogApp({ embedded = false }: { embedded?: boolean }) {
     return (
         <div
             className={embedded ? "flex flex-col min-h-full bg-transparent" : "min-h-screen flex flex-col"}
-            style={embedded ? undefined : { background: "url('/dream-bg.svg') center / cover fixed" }}>
+            style={embedded ? undefined : {
+                background: "url('/dream-bg.svg') center / cover fixed"
+            }}>
             {}
             <header
                 className="sticky top-0 z-50 backdrop-blur-xl backdrop-saturate-150 bg-white/55 border-b border-white/60 px-4 py-3">
                 <div className="max-w-2xl mx-auto flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                        {embedded ? (
-                            <h1
-                                className="font-bold text-[#33507a]"
-                                style={{
-                                    fontFamily: "\"Noto Serif SC\", serif",
-                                    fontSize: "19px",
-                                    letterSpacing: "0.5px"
-                                }}>Multimemo</h1>
-                        ) : (<>
+                        {embedded ? <h1
+                            className="font-bold text-[#33507a]"
+                            style={{
+                                fontFamily: "\"Noto Serif SC\", serif",
+                                fontSize: "19px",
+                                letterSpacing: "0.5px"
+                            }}>Multimemo</h1> : <>
                             <Link
                                 href="/"
                                 className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center hover:bg-primary/20 transition-morandi"
@@ -953,7 +967,7 @@ export default function PlogApp({ embedded = false }: { embedded?: boolean }) {
                                     fontFamily: "\"Noto Serif SC\", serif",
                                     fontSize: "16px"
                                 }}>制作 Plog</h1>
-                        </>)}
+                        </>}
                     </div>
                     <div className="flex items-center gap-2">
                         <input
@@ -979,7 +993,8 @@ export default function PlogApp({ embedded = false }: { embedded?: boolean }) {
                 </div>
             </header>
             {}
-            <main className="flex-1 flex flex-col max-w-2xl mx-auto w-full px-4 pt-4 pb-6 gap-4">
+            <main
+                className="flex-1 flex flex-col max-w-2xl mx-auto w-full px-4 pt-4 pb-6 gap-4">
                 {}
                 {showUploadHint && <div
                     className="flex-1 flex flex-col items-center justify-center gap-4 py-6 cursor-pointer group"
@@ -1017,7 +1032,7 @@ export default function PlogApp({ embedded = false }: { embedded?: boolean }) {
                                 fontFamily: "\"Noto Serif SC\", serif"
                             }}>
                             <GripVertical className="w-3 h-3" />拖拽移动 · 双击编辑
-                                                                                                                                </div>}
+                                                                                                                                                            </div>}
                         {}
                         {images.length > 1 && <>
                             <button
@@ -1043,7 +1058,7 @@ export default function PlogApp({ embedded = false }: { embedded?: boolean }) {
                             className="absolute top-3 left-3 w-7 h-7 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center shadow-sm hover:bg-destructive/20 transition-morandi">
                             <X className="w-3.5 h-3.5 text-foreground" />
                         </button>
-                        </div>}
+                    </div>}
                     {}
                     <div className="flex justify-center py-4">
                         <button
@@ -1191,7 +1206,7 @@ export default function PlogApp({ embedded = false }: { embedded?: boolean }) {
                                 {fontColor && <button
                                     onClick={() => setFontColor(null)}
                                     className="text-xs text-muted-foreground hover:text-foreground transition-morandi ml-1">重置
-                                                                                                            </button>}
+                                                                                                                                                </button>}
                             </div>
                         </div>
                     </div>
@@ -1241,7 +1256,7 @@ export default function PlogApp({ embedded = false }: { embedded?: boolean }) {
                                 style={{
                                     fontFamily: "\"Noto Serif SC\", serif"
                                 }}>查看原始文字
-                                                                                                                                                    </summary>
+                                                                                                                                                                                    </summary>
                             <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{rawText}</p>
                         </details>}
                         {}
@@ -1288,13 +1303,21 @@ export default function PlogApp({ embedded = false }: { embedded?: boolean }) {
                         }}>
                         {isSaving ? <>
                             <Loader2 className="w-4 h-4 animate-spin" />保存中...
-                                                                                                                                </> : <>
+                                                                                                                                                            </> : <>
                             <span className="text-base leading-none">✦</span>珍藏记忆
-                                                                                                                                </>}
+                                                                                                                                                            </>}
                     </Button>
                     {!displayText && !isTranscribing && !isPolishing && <div className="text-center py-2">
-                        <p className="text-sm text-muted-foreground">点击麦克风图标，为这张照片录制一段话</p>
-                        <p className="text-xs text-muted-foreground/60 mt-1">AI 将识别语音并排版在图片上</p>
+                        <p
+                            className="text-sm text-muted-foreground"
+                            style={{
+                                fontWeight: "bold"
+                            }}>点击麦克风图标，为这张照片录制一段话</p>
+                        <p
+                            className="text-xs text-muted-foreground/60 mt-1"
+                            style={{
+                                fontWeight: "bold"
+                            }}>AI 将识别语音并排版在图片上</p>
                     </div>}
                 </>
             </main>
@@ -1305,7 +1328,7 @@ export default function PlogApp({ embedded = false }: { embedded?: boolean }) {
             {showSaveToast && <div
                 className="absolute inset-0 z-[999] flex items-center justify-center pointer-events-none">
                 <div
-                    className="px-6 py-3 rounded-2xl bg-foreground/80 backdrop-blur-sm text-background text-sm font-medium shadow-lg animate-[toastFadeInOut_1s_ease-in-out_forwards]">{'已同步到"我的回忆"啦✨'}</div>
+                    className="px-6 py-3 rounded-2xl bg-foreground/80 backdrop-blur-sm text-background text-sm font-medium shadow-lg animate-[toastFadeInOut_1s_ease-in-out_forwards]">{"已同步到\"我的回忆\"啦✨"}</div>
             </div>}
         </div>
     );
