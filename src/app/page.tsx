@@ -146,6 +146,13 @@ export default function HomePage() {
         return () => { window.removeEventListener("focus", handleFocus); };
     }, [fetchPlogs]);
 
+    // Re-fetch plogs when switching to timeline or chime tab
+    useEffect(() => {
+        if (activeTab === "timeline" || activeTab === "chime") {
+            fetchPlogs();
+        }
+    }, [activeTab, fetchPlogs]);
+
     const togglePlay = useCallback((plog: PlogItem) => {
         if (!plog.audioUrl)
             return;
@@ -410,7 +417,7 @@ export default function HomePage() {
                 </div>
             )}
                 </>)}
-                {activeTab === "upload" && <PlogApp embedded />}
+                {activeTab === "upload" && <PlogApp embedded onSave={() => { fetchPlogs(); }} />}
                 {activeTab === "chime" && <MemoryChime />}
                 </div>
                 <nav

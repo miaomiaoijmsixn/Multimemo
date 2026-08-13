@@ -232,9 +232,11 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
 
 export default function PlogApp(
     {
-        embedded = false
+        embedded = false,
+        onSave,
     }: {
         embedded?: boolean;
+        onSave?: () => void;
     }
 ) {
     const [images, setImages] = useState<ImageItem[]>([]);
@@ -924,6 +926,7 @@ export default function PlogApp(
 
             setShowSaveToast(true);
             setTimeout(() => setShowSaveToast(false), 1000);
+            onSave?.();
         } catch (err) {
             console.error("Save error:", err);
             setErrorMessage("保存失败，请重试");
