@@ -971,23 +971,37 @@ export default function PlogApp() {
             {}
             <main className="flex-1 flex flex-col max-w-2xl mx-auto w-full px-4 py-4 gap-4">
                 {}
-                {showUploadHint && <div
-                    className="flex-1 flex flex-col items-center justify-center gap-6 py-20 cursor-pointer group"
-                    onClick={() => fileInputRef.current?.click()}>
-                    <div
-                        className="w-24 h-24 rounded-3xl bg-accent/20 flex items-center justify-center group-hover:bg-accent/30 transition-colors">
-                        <Upload
-                            className="w-10 h-10 text-primary/60 group-hover:text-primary/80 transition-morandi" />
+                {showUploadHint && (
+                    <div className="flex flex-col gap-3">
+                        <div
+                            className="flex flex-col items-center justify-center gap-4 cursor-pointer group rounded-[24px]"
+                            style={{
+                                height: "220px",
+                                border: "2px dashed rgba(92,147,216,0.35)",
+                                background: "rgba(255,255,255,0.35)",
+                                backdropFilter: "blur(8px)",
+                                WebkitBackdropFilter: "blur(8px)",
+                            }}
+                            onClick={() => fileInputRef.current?.click()}>
+                            <div
+                                className="w-[72px] h-[72px] rounded-[20px] flex items-center justify-center"
+                                style={{ background: "rgba(143,179,230,0.2)" }}>
+                                <Upload className="w-8 h-8" style={{ color: "#5C93D8" }} />
+                            </div>
+                            <div className="text-center">
+                                <p className="text-[15px] font-medium" style={{ color: "#33507A", fontFamily: "'Noto Serif SC', serif" }}>
+                                    选择照片
+                                </p>
+                                <p className="text-[11px] mt-1" style={{ color: "rgba(51,80,122,0.45)" }}>
+                                    支持多选，开始你的 Plog 之旅
+                                </p>
+                            </div>
+                        </div>
                     </div>
-                    <div className="text-center">
-                        <p className="text-foreground font-medium mb-1">选择照片</p>
-                        <p className="text-sm text-muted-foreground">支持多选，开始你的 Plog 之旅</p>
-                    </div>
-                </div>}
-                {}
-                <>
-                    {}
-                    {currentImage && <div
+                )}
+                {!showUploadHint && (
+                    <>
+                        {currentImage && <div
                         className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden shadow-lg bg-muted/30">
                         <canvas
                             ref={canvasRef}
@@ -1264,29 +1278,37 @@ export default function PlogApp() {
                     <Button
                         onClick={handleSave}
                         disabled={isSaving || !(currentImage?.polishedText || currentImage?.text)}
-                        className="w-full py-6 rounded-2xl text-primary-foreground font-medium text-sm gap-2 shadow-md disabled:opacity-50 transition-all duration-200"
-                        style={{ background: "linear-gradient(120deg, #5C93D8, #33507A)" }}>
+                        className="w-full py-6 rounded-2xl text-primary-foreground font-medium text-[15px] gap-2 shadow-md disabled:opacity-50 transition-all duration-200"
+                        style={{ background: "linear-gradient(120deg, #5C93D8, #33507A)", fontFamily: "'Noto Serif SC', serif" }}>
                         {isSaving ? <>
                             <Loader2 className="w-4 h-4 animate-spin" />保存中...
-                                                                                                                                </> : <>
-                            <Download className="w-4 h-4" />保存
-                                                                                                                                </>}
+                        </> : <>
+                            <Sparkles className="w-4 h-4" />✦ 珍藏记忆
+                        </>}
                     </Button>
                     {!displayText && !isTranscribing && !isPolishing && <div className="text-center py-4">
-                        <p className="text-sm text-muted-foreground">点击麦克风图标，为这张照片录制一段话</p>
-                        <p className="text-xs text-muted-foreground/60 mt-1">AI 将识别语音并排版在图片上</p>
+                        <p className="text-[13px]" style={{ color: "rgba(51,80,122,0.55)", fontFamily: "'Noto Serif SC', serif" }}>点击麦克风图标，为这张照片录制一段话</p>
+                        <p className="text-[11px] mt-1" style={{ color: "rgba(51,80,122,0.35)" }}>AI 将识别语音并排版在图片上</p>
                     </div>}
                 </>
+            )}
             </main>
             <footer className="py-3 text-center">
-                <p className="text-xs text-muted-foreground/50">Plog · 用声音记录每一帧</p>
+                <p className="text-xs" style={{ color: "rgba(51,80,122,0.35)" }}>Plog · 用声音记录每一帧</p>
             </footer>
             {}
             {showSaveToast && <div
                 className="fixed inset-0 z-[999] flex items-center justify-center pointer-events-none">
                 <div
-                    className="px-6 py-3 rounded-2xl bg-foreground/80 backdrop-blur-sm text-background text-sm font-medium shadow-lg animate-[toastFadeInOut_1s_ease-in-out_forwards]">已保存到回忆 ✨
-                                    </div>
+                    className="px-6 py-3 rounded-2xl text-sm font-medium shadow-lg"
+                    style={{
+                        background: "rgba(255,255,255,0.85)",
+                        backdropFilter: "blur(16px)",
+                        color: "#33507A",
+                        animation: "toastFadeInOut 1s ease-in-out forwards",
+                    }}>
+                    ✨ 已珍藏到回忆
+                </div>
             </div>}
         </div>
     );

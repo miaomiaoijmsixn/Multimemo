@@ -1,4 +1,4 @@
-@import "https://fonts.googleapis.cn/css2?family=ZCOOL+KuaiLe&family=Noto+Serif+SC:wght@400;700&family=Noto+Sans+SC:wght@300;400;700&family=ZCOOL+XiaoWei&family=Ma+Shan+Zheng&display=swap";
+@import "https://fonts.googleapis.cn/css2?family=ZCOOL+KuaiLe&family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;700&family=ZCOOL+XiaoWei&family=Ma+Shan+Zheng&display=swap";
 
 /* Custom uploaded fonts - WOFF2 format */
 @font-face {
@@ -81,15 +81,16 @@
   --font-classic: 'Noto Serif SC', 'SimSun', serif;
   --font-modern: 'Noto Sans SC', 'Microsoft YaHei Light', sans-serif;
   --font-vintage: 'ZCOOL XiaoWei', 'Noto Serif SC', serif;
+  --font-dreamcore: 'Noto Serif SC', 'SimSun', serif;
 }
 
 :root {
   /* Dreamcore Blue Palette - 梦核蓝色系 */
-  --background: #F0F4FA;
+  --background: #DBE8FB;
   --foreground: #33507A;
   --card: rgba(255, 255, 255, 0.6);
   --card-foreground: #33507A;
-  --popover: rgba(255, 255, 255, 0.85);
+  --popover: rgba(245, 249, 255, 0.94);
   --popover-foreground: #33507A;
   --primary: #5C93D8;
   --primary-foreground: #FFFFFF;
@@ -158,27 +159,34 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
+    background: radial-gradient(circle at 20% 10%, #eaf3ff 0%, transparent 55%), radial-gradient(circle at 85% 85%, #cfe3fb 0%, transparent 50%), linear-gradient(160deg, #dbe8fb 0%, #c9deff 45%, #a9c8f2 75%, #8fb3e6 100%);
+    font-family: 'Noto Serif SC', 'SimSun', serif;
   }
 }
 
-/* Recording pulse animation */
-@keyframes pulse-record {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(196, 166, 166, 0.6); }
-  50% { box-shadow: 0 0 0 12px rgba(196, 166, 166, 0); }
-}
+/* -- Dreamcore Animations -- */
 
-.animate-pulse-record {
-  animation: pulse-record 1.5s ease-in-out infinite;
-}
-
-/* Floating animation for playful style */
-@keyframes float {
+@keyframes chimeFloat {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
+  50% { transform: translateY(4px); }
 }
 
-/* Toast fade-in-out animation */
+@keyframes sparkleTwinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.7); }
+  50% { opacity: 0.9; transform: scale(1.15); }
+}
+
+@keyframes sheetUp {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes pulse-record {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(92, 147, 216, 0.5); }
+  50% { box-shadow: 0 0 0 12px rgba(92, 147, 216, 0); }
+}
+
 @keyframes toastFadeInOut {
   0% { opacity: 0; transform: scale(0.9); }
   15% { opacity: 1; transform: scale(1); }
@@ -186,16 +194,29 @@
   100% { opacity: 0; transform: scale(0.95); }
 }
 
-.animate-float {
-  animation: float 3s ease-in-out infinite;
+/* -- Utility Classes -- */
+
+.animate-pulse-record {
+  animation: pulse-record 1.5s ease-in-out infinite;
 }
 
-/* Smooth transitions */
+.animate-float {
+  animation: chimeFloat 3s ease-in-out infinite;
+}
+
+.mm-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.mm-scroll {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 .transition-morandi {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Custom scrollbar */
 .custom-scrollbar::-webkit-scrollbar {
   height: 4px;
 }

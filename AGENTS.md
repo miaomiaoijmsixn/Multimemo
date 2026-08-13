@@ -6,7 +6,7 @@
 - **Core**: React 19
 - **Language**: TypeScript 5
 - **UI 组件**: shadcn/ui (基于 Radix UI)
-- **Styling**: Tailwind CSS 4 + Morandi 色系自定义主题
+- **Styling**: Tailwind CSS 4 + 梦核蓝色系主题（Dreamcore）
 - **AI 集成**: coze-coding-dev-sdk (LLM / ASR / S3Storage)
 - **数据库**: Supabase (PostgreSQL, RLS 公开读写)
 - **存储**: S3 兼容对象存储 (图片 + 音频)
