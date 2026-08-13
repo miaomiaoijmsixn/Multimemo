@@ -158,7 +158,7 @@ export default function MemoryChime() {
     }
 
     return (
-        <div className="relative min-h-full flex flex-col">
+        <div className="relative flex-1 flex flex-col min-h-0">
             {/* ===== Header ===== */}
             <div
                 className="sticky top-0 z-20 px-5 pt-4 pb-3 border-b border-white/60"
@@ -241,7 +241,7 @@ export default function MemoryChime() {
 
             {/* ===== 分组浮层（停在底部 tab 之上，不遮挡）===== */}
             {selectedGroup && (
-                <div className="absolute inset-x-0 top-0 bottom-16 z-40 flex items-end justify-center">
+                <div className="absolute inset-x-0 top-0 bottom-0 z-40 flex items-end justify-center">
                     <div
                         className="absolute inset-0 bg-[#1a2740]/25 backdrop-blur-sm"
                         onClick={() => setSelectedGroup(null)}
