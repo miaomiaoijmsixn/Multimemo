@@ -1,4 +1,4 @@
-@import "https://fonts.googleapis.cn/css2?family=ZCOOL+KuaiLe&family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;700&family=ZCOOL+XiaoWei&family=Ma+Shan+Zheng&display=swap";
+@import "https://fonts.googleapis.cn/css2?family=ZCOOL+KuaiLe&family=Noto+Serif+SC:wght@400;700&family=Noto+Sans+SC:wght@300;400;700&family=ZCOOL+XiaoWei&family=Ma+Shan+Zheng&display=swap";
 
 /* Custom uploaded fonts - WOFF2 format */
 @font-face {
@@ -81,77 +81,76 @@
   --font-classic: 'Noto Serif SC', 'SimSun', serif;
   --font-modern: 'Noto Sans SC', 'Microsoft YaHei Light', sans-serif;
   --font-vintage: 'ZCOOL XiaoWei', 'Noto Serif SC', serif;
-  --font-dreamcore: 'Noto Serif SC', 'SimSun', serif;
 }
 
 :root {
-  /* Dreamcore Blue Palette - 梦核蓝色系 */
-  --background: #DBE8FB;
-  --foreground: #33507A;
-  --card: rgba(255, 255, 255, 0.6);
-  --card-foreground: #33507A;
-  --popover: rgba(245, 249, 255, 0.94);
-  --popover-foreground: #33507A;
-  --primary: #5C93D8;
-  --primary-foreground: #FFFFFF;
-  --secondary: #8FB3E6;
-  --secondary-foreground: #33507A;
-  --muted: #DCE8F5;
-  --muted-foreground: rgba(51, 80, 122, 0.5);
-  --accent: #A9C8F2;
-  --accent-foreground: #33507A;
-  --destructive: #E6A0A0;
-  --border: #DCE8F5;
-  --input: #DCE8F5;
-  --ring: #5C93D8;
+  /* Morandi Color Palette */
+  --background: #F0EBE3;
+  --foreground: #5A5049;
+  --card: #FAF7F2;
+  --card-foreground: #5A5049;
+  --popover: #FAF7F2;
+  --popover-foreground: #5A5049;
+  --primary: #A89680;
+  --primary-foreground: #FAF7F2;
+  --secondary: #C4B7A6;
+  --secondary-foreground: #5A5049;
+  --muted: #DDD5CA;
+  --muted-foreground: #9B8E82;
+  --accent: #B5C4B1;
+  --accent-foreground: #5A5049;
+  --destructive: #C4A6A6;
+  --border: #D5CFC6;
+  --input: #D5CFC6;
+  --ring: #A89680;
   --radius: 16px;
-  --chart-1: #5C93D8;
-  --chart-2: #8FB3E6;
-  --chart-3: #A9C8F2;
-  --chart-4: #4F86CC;
-  --chart-5: #7FAEE0;
-  --sidebar: rgba(255, 255, 255, 0.6);
-  --sidebar-foreground: #33507A;
-  --sidebar-primary: #5C93D8;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #DCE8F5;
-  --sidebar-accent-foreground: #33507A;
-  --sidebar-border: #DCE8F5;
-  --sidebar-ring: #5C93D8;
+  --chart-1: #A89680;
+  --chart-2: #B5C4B1;
+  --chart-3: #C4B7A6;
+  --chart-4: #C4A6A6;
+  --chart-5: #A6B5C4;
+  --sidebar: #FAF7F2;
+  --sidebar-foreground: #5A5049;
+  --sidebar-primary: #A89680;
+  --sidebar-primary-foreground: #FAF7F2;
+  --sidebar-accent: #DDD5CA;
+  --sidebar-accent-foreground: #5A5049;
+  --sidebar-border: #D5CFC6;
+  --sidebar-ring: #A89680;
 }
 
 .dark {
-  --background: #1A2740;
-  --foreground: #C8D8F0;
-  --card: rgba(30, 45, 70, 0.8);
-  --card-foreground: #C8D8F0;
-  --popover: rgba(30, 45, 70, 0.9);
-  --popover-foreground: #C8D8F0;
-  --primary: #8FB3E6;
-  --primary-foreground: #1A2740;
-  --secondary: #4F6FA0;
-  --secondary-foreground: #C8D8F0;
-  --muted: #2A3D5A;
-  --muted-foreground: #7A9ABC;
-  --accent: #5C93D8;
-  --accent-foreground: #FFFFFF;
-  --destructive: #D08080;
-  --border: #2A3D5A;
-  --input: #2A3D5A;
-  --ring: #8FB3E6;
-  --chart-1: #8FB3E6;
-  --chart-2: #5C93D8;
-  --chart-3: #A9C8F2;
-  --chart-4: #4F86CC;
-  --chart-5: #7FAEE0;
-  --sidebar: rgba(30, 45, 70, 0.8);
-  --sidebar-foreground: #C8D8F0;
-  --sidebar-primary: #8FB3E6;
-  --sidebar-primary-foreground: #1A2740;
-  --sidebar-accent: #2A3D5A;
-  --sidebar-accent-foreground: #C8D8F0;
-  --sidebar-border: #2A3D5A;
-  --sidebar-ring: #8FB3E6;
+  --background: #3D3632;
+  --foreground: #E8E0D8;
+  --card: #4A4340;
+  --card-foreground: #E8E0D8;
+  --popover: #4A4340;
+  --popover-foreground: #E8E0D8;
+  --primary: #C4B7A6;
+  --primary-foreground: #3D3632;
+  --secondary: #6B6058;
+  --secondary-foreground: #E8E0D8;
+  --muted: #5A5049;
+  --muted-foreground: #9B8E82;
+  --accent: #8BA688;
+  --accent-foreground: #E8E0D8;
+  --destructive: #A68080;
+  --border: #5A5049;
+  --input: #5A5049;
+  --ring: #C4B7A6;
+  --chart-1: #C4B7A6;
+  --chart-2: #8BA688;
+  --chart-3: #A68080;
+  --chart-4: #8096A6;
+  --chart-5: #A6A680;
+  --sidebar: #4A4340;
+  --sidebar-foreground: #E8E0D8;
+  --sidebar-primary: #C4B7A6;
+  --sidebar-primary-foreground: #3D3632;
+  --sidebar-accent: #5A5049;
+  --sidebar-accent-foreground: #E8E0D8;
+  --sidebar-border: #5A5049;
+  --sidebar-ring: #C4B7A6;
 }
 
 @layer base {
@@ -159,34 +158,27 @@
     @apply border-border;
   }
   body {
-    @apply text-foreground;
-    background: radial-gradient(circle at 20% 10%, #eaf3ff 0%, transparent 55%), radial-gradient(circle at 85% 85%, #cfe3fb 0%, transparent 50%), linear-gradient(160deg, #dbe8fb 0%, #c9deff 45%, #a9c8f2 75%, #8fb3e6 100%);
-    font-family: 'Noto Serif SC', 'SimSun', serif;
+    @apply bg-background text-foreground;
   }
 }
 
-/* -- Dreamcore Animations -- */
-
-@keyframes chimeFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(4px); }
-}
-
-@keyframes sparkleTwinkle {
-  0%, 100% { opacity: 0.15; transform: scale(0.7); }
-  50% { opacity: 0.9; transform: scale(1.15); }
-}
-
-@keyframes sheetUp {
-  from { transform: translateY(24px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
-
+/* Recording pulse animation */
 @keyframes pulse-record {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(92, 147, 216, 0.5); }
-  50% { box-shadow: 0 0 0 12px rgba(92, 147, 216, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(196, 166, 166, 0.6); }
+  50% { box-shadow: 0 0 0 12px rgba(196, 166, 166, 0); }
 }
 
+.animate-pulse-record {
+  animation: pulse-record 1.5s ease-in-out infinite;
+}
+
+/* Floating animation for playful style */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+/* Toast fade-in-out animation */
 @keyframes toastFadeInOut {
   0% { opacity: 0; transform: scale(0.9); }
   15% { opacity: 1; transform: scale(1); }
@@ -194,29 +186,16 @@
   100% { opacity: 0; transform: scale(0.95); }
 }
 
-/* -- Utility Classes -- */
-
-.animate-pulse-record {
-  animation: pulse-record 1.5s ease-in-out infinite;
-}
-
 .animate-float {
-  animation: chimeFloat 3s ease-in-out infinite;
+  animation: float 3s ease-in-out infinite;
 }
 
-.mm-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-.mm-scroll {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
+/* Smooth transitions */
 .transition-morandi {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* Custom scrollbar */
 .custom-scrollbar::-webkit-scrollbar {
   height: 4px;
 }
