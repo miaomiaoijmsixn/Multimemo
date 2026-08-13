@@ -174,7 +174,7 @@ export default function MemoryChime() {
     const [groups, setGroups] = useState<EntityGroup[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [selectedGroup, setSelectedGroup] = useState<EntityGroup | null>(null);
-    const [previewPlog, setPreviewPlog] = useState<PlogItem | null>(null);
+
 
     const fetchGroups = useCallback(async () => {
         setIsLoading(true);
@@ -418,59 +418,36 @@ export default function MemoryChime() {
                             {selectedGroup.plogs.length}个记忆
                                                         </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="flex flex-col gap-3">
                         {selectedGroup.plogs.map(plog => <div
                             key={plog.id}
-                            className="rounded-2xl overflow-hidden cursor-pointer shadow-[0_4px_14px_rgba(90,130,180,0.15)] hover:shadow-[0_6px_18px_rgba(90,130,180,0.22)] transition-shadow"
+                            className="rounded-2xl px-4 py-3 shadow-[0_4px_14px_rgba(90,130,180,0.12)]"
                             style={{
-                                background: "rgba(255,255,255,0.6)"
-                            }}
-                            onClick={() => setPreviewPlog(plog)}>
-                            <div className="aspect-square bg-white/30 overflow-hidden">
-                                <img
-                                    src={plog.imageUrl}
-                                    alt="记忆"
-                                    className="w-full h-full object-cover"
-                                    loading="lazy" />
-                            </div>
-                            <div className="p-2">
+                                background: "rgba(255,255,255,0.55)"
+                            }}>
+                            <div className="flex items-center gap-3">
                                 {plog.emotion && <span
-                                    className="text-[9.5px] px-1.5 py-0.5 rounded-full text-[#2f5f9e]"
+                                    className="text-[10px] px-2 py-0.5 rounded-full text-[#2f5f9e] shrink-0"
                                     style={{
                                         background: "rgba(143,179,230,0.28)"
                                     }}>
                                     {plog.emotion}
                                 </span>}
-                                {plog.polishedText && <p
-                                    className="text-xs text-[#33507a]/75 mt-1 line-clamp-2"
-                                    style={{
-                                        fontFamily: "\"Noto Serif SC\", serif"
-                                    }}>
-                                    {plog.polishedText}
-                                </p>}
+                                <span className="text-[10px] text-[#33507a]/50 shrink-0">
+                                    {new Date(plog.createdAt).toLocaleDateString("zh-CN", { month: "short", day: "numeric" })}
+                                </span>
                             </div>
+                            {plog.audioUrl ? <audio
+                                controls
+                                preload="none"
+                                src={plog.audioUrl}
+                                className="w-full mt-2 h-8"
+                                style={{
+                                    filter: "sepia(0.2) saturate(0.7) hue-rotate(180deg)"
+                                }} /> : <p className="text-xs text-[#33507a]/40 mt-2 italic">无录音</p>}
                         </div>)}
                     </div>
                 </div>
-            </div>}
-            {}
-            {previewPlog && <div
-                className="absolute inset-0 z-[70] bg-[#0f1a30]/85 backdrop-blur-sm flex items-center justify-center p-4"
-                onClick={() => setPreviewPlog(null)}>
-                <button
-                    onClick={() => setPreviewPlog(null)}
-                    className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors z-10">
-                    <X className="w-5 h-5" />
-                </button>
-                <img
-                    src={previewPlog.imageUrl}
-                    alt="记忆"
-                    className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl"
-                    onClick={e => e.stopPropagation()} />
-                {previewPlog.emotion && <div
-                    className="absolute top-4 left-4 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-sm text-white">
-                    {previewPlog.emotion}
-                </div>}
             </div>}
         </div>
     );
