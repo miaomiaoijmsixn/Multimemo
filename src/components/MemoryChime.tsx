@@ -437,7 +437,6 @@ export default function MemoryChime() {
                                 </span>}
                                 <span className="text-[10px] text-[#33507a]/50 shrink-0">
                                     {new Date(plog.createdAt).toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric" })}
-                                    {plog.entity && <span className="ml-1"> · {plog.entity}</span>}
                                 </span>
                             </div>
                             {plog.imageUrl && <button
@@ -459,17 +458,17 @@ export default function MemoryChime() {
                 </div>
             </div>}
             {previewImage && <div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+                className="absolute inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
                 onClick={() => setPreviewImage(null)}>
                 <button
                     onClick={() => setPreviewImage(null)}
-                    className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-white hover:bg-white/30 transition-colors">
+                    className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/20 transition-colors z-10">
                     <X className="w-5 h-5" />
                 </button>
                 <img
                     src={previewImage}
                     alt="记忆图片"
-                    className="max-w-[90vw] max-h-[80vh] rounded-2xl object-contain shadow-2xl"
+                    className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl"
                     onClick={(e) => e.stopPropagation()} />
             </div>}
         </div>
