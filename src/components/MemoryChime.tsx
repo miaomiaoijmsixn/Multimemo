@@ -23,6 +23,9 @@ interface EntityGroup {
 // 实体对应的梦核蓝调装饰配置：emoji + 吊坠泡泡颜色
 const ENTITY_DECORATIONS: Record<string, { emoji: string; color: string }> = {
     default: { emoji: "⭐", color: "#B9D1F0" },
+    flower: { emoji: "🌸", color: "#A9C8F2" },
+    coffee: { emoji: "☕️", color: "#5C93D8" },
+    beach: { emoji: "🏝️", color: "#6FA0DE" },
     food: { emoji: "🍓", color: "#8FB3E6" },
     drink: { emoji: "🧋", color: "#7FAEE0" },
     travel: { emoji: "✈️", color: "#6FA0DE" },
@@ -33,8 +36,6 @@ const ENTITY_DECORATIONS: Record<string, { emoji: string; color: string }> = {
     art: { emoji: "🎨", color: "#8FB3E6" },
     celebration: { emoji: "🎉", color: "#6FA0DE" },
     sunset: { emoji: "🌅", color: "#8FB3E6" },
-    flower: { emoji: "🌸", color: "#A9C8F2" },
-    coffee: { emoji: "☕", color: "#5C93D8" },
     sky: { emoji: "☁️", color: "#B9D1F0" },
     ocean: { emoji: "🌊", color: "#5C93D8" },
     city: { emoji: "🏙️", color: "#6FA0DE" },
@@ -43,28 +44,31 @@ const ENTITY_DECORATIONS: Record<string, { emoji: string; color: string }> = {
     heart: { emoji: "💕", color: "#8FB3E6" },
 };
 
-// 根据实体名称自动匹配装饰类型
+// 根据实体名称自动匹配装饰类型（具体类型排在通用类型前面）
 function guessEntityType(entity: string): keyof typeof ENTITY_DECORATIONS {
     const lower = entity.toLowerCase();
     const keywords: [RegExp, keyof typeof ENTITY_DECORATIONS][] = [
-        [/草莓|蛋糕|面包|冰淇淋|巧克力|糖果|寿司|火锅|烧烤|奶茶|可乐|咖啡|茶|酒|饭|菜|汤|面|肉|鱼|虾|蟹|蛋|奶|果|甜|辣|酸|咸/, "food"],
-        [/奶茶|咖啡|茶|可乐|果汁|酒|饮料|水|奶/, "drink"],
-        [/旅行|飞机|火车|车站|机场|公路|景点|游|旅|山|海|湖|河|岛|城|寺|庙|塔|桥|公园|广场|街|路|巷/, "travel"],
+        // 具体类型优先匹配（排在通用类型前面）
+        [/玫瑰|樱花|郁金香|向日葵|菊花|牡丹|桃花|梅花|兰花|荷花/, "flower"],
+        [/咖啡|星巴克|拿铁|美式|摩卡|卡布奇诺/, "coffee"],
+        [/海边|沙滩|海岛|海岸|海滩|度假岛/, "beach"],
+        [/落日|夕阳|黄昏|晚霞|日落|傍晚/, "sunset"],
+        [/天空|蓝天|白云|星空|星星|月亮|太阳|彩虹|云彩/, "sky"],
+        [/海|海洋|海浪|贝壳|珊瑚/, "ocean"],
         [/音乐|歌|演唱|音乐会|钢琴|吉他|鼓|琴|乐队|唱|听|曲|调|旋律|节奏/, "music"],
-        [/花|草|树|叶|森林|公园|自然|山|河|湖|海|天|云|风|雨|雪|阳光|绿|春|秋/, "nature"],
-        [/猫|狗|宠物|鸟|鱼|兔子|仓鼠|动物/, "pet"],
+        [/猫|狗|宠物|鸟|鱼|兔子|仓鼠/, "pet"],
         [/书|阅读|图书馆|文字|故事|诗|小说|文章/, "book"],
         [/画|艺术|展览|博物馆|画廊|摄影|拍照|设计|雕塑/, "art"],
         [/生日|派对|庆祝|节日|圣诞|新年|春节|婚礼|毕业|聚会|纪念/, "celebration"],
-        [/落日|夕阳|黄昏|晚霞|日落|傍晚/, "sunset"],
-        [/花|玫瑰|樱花|郁金香|向日葵|菊花|牡丹|桃花|梅花|兰花|荷花/, "flower"],
-        [/咖啡|星巴克|拿铁|美式|摩卡|卡布奇诺/, "coffee"],
-        [/天空|蓝天|白云|星空|星星|月亮|太阳|彩虹|云彩/, "sky"],
-        [/海|沙滩|海浪|海洋|海边|贝壳|珊瑚/, "ocean"],
         [/城市|建筑|高楼|街道|夜景|灯光|霓虹|都市/, "city"],
         [/动物|动物园|狮子|老虎|大象|熊猫|猴子|企鹅|海豚|鲸鱼/, "animal"],
-        [/星星|星空|银河|宇宙|星球|流星|夜空/, "star"],
+        [/银河|宇宙|星球|流星|夜空/, "star"],
         [/爱|喜欢|心动|浪漫|情侣|约会|表白|拥抱|亲吻/, "heart"],
+        [/奶茶|茶|可乐|果汁|酒|饮料/, "drink"],
+        [/草莓|蛋糕|面包|冰淇淋|巧克力|糖果|寿司|火锅|烧烤|饭|菜|汤|面|肉|鱼|虾|蟹|蛋|奶|果|甜|辣|酸|咸/, "food"],
+        [/旅行|飞机|火车|车站|机场|公路|景点|游|旅|山|湖|河|岛|城|寺|庙|塔|桥|公园|广场|街|路|巷/, "travel"],
+        // 通用类型放最后
+        [/花|草|树|叶|森林|自然|天|云|风|雨|雪|阳光|绿|春|秋/, "nature"],
     ];
 
     for (const [regex, type] of keywords) {
