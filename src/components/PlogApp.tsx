@@ -1,7 +1,6 @@
 "use client";
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -272,7 +271,7 @@ export default function PlogApp(
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const previewImageRef = useRef<HTMLImageElement | null>(null);
     const currentImage = images[currentIndex] || null;
-    const searchParams = useSearchParams();
+
 
     useEffect(() => {
         const fontNames = FONT_KEYS.map(key => FONT_CONFIGS[key].canvasFont);
@@ -282,44 +281,6 @@ export default function PlogApp(
         ).then(() => setFontsLoaded(true));
     }, []);
 
-    useEffect(() => {
-        if (searchParams.get("upload") === "1") {
-            (async () => {
-                try {
-                    const {
-                        loadUploadUrls,
-                        clearUploadUrls
-                    } = await import("@/lib/upload-store");
-
-                    const urls = await loadUploadUrls();
-
-                    if (urls && urls.length > 0) {
-                        const newImages: ImageItem[] = urls.map((dataUrl: string) => ({
-                            id: generateId(),
-                            url: dataUrl,
-
-                            file: new File([], "upload.jpg", {
-                                type: "image/jpeg"
-                            }),
-
-                            text: "",
-                            polishedText: "",
-                            audioBlob: null,
-                            textOffsetX: 0,
-                            textOffsetY: 0
-                        }));
-
-                        setImages(newImages);
-                        setCurrentIndex(0);
-                        setShowUploadHint(false);
-                        await clearUploadUrls();
-                    }
-                } catch {}
-            })();
-
-            window.history.replaceState({}, "", "/create");
-        }
-    }, [searchParams]);
 
     useEffect(() => {
         if (currentImage) {
