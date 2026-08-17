@@ -1,5 +1,5 @@
 # Multimemo
->点击网址前往体验：bqm887y42b.coze.site
+>demo体验网址：bqm887y42b.coze.site
 
 > 一张照片 + 一段语音，留住那一刻真实的感受。
 
