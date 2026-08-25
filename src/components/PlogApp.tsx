@@ -1039,7 +1039,7 @@ export default function PlogApp(
                             <Link
                                 href="/"
                                 className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center hover:bg-primary/20 transition-morandi"
-                                title="我的回忆">
+                                title="回忆墙">
                                 <ChevronLeft className="w-4 h-4 text-foreground" />
                             </Link>
                             <h1
@@ -1440,7 +1440,7 @@ export default function PlogApp(
             {showSaveToast && <div
                 className="absolute inset-0 z-[999] flex items-center justify-center pointer-events-none">
                 <div
-                    className="px-6 py-3 rounded-2xl bg-foreground/80 backdrop-blur-sm text-background text-sm font-medium shadow-lg animate-[toastFadeInOut_1s_ease-in-out_forwards]">{"已同步到\"我的回忆\"啦✨"}</div>
+                    className="px-6 py-3 rounded-2xl bg-foreground/80 backdrop-blur-sm text-background text-sm font-medium shadow-lg animate-[toastFadeInOut_1s_ease-in-out_forwards]">{"已同步到\"回忆墙\"啦✨"}</div>
             </div>}
         </div>
     );

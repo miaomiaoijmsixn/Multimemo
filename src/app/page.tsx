@@ -1,6 +1,5 @@
 "use client";
 import React, { useState, useEffect, useRef, useCallback, Suspense } from "react";
-import { Button } from "@/components/ui/button";
 
 import {
     Play,
@@ -9,12 +8,12 @@ import {
     Loader2,
     ImageIcon,
     Clock,
-    Volume2,
     ChevronDown,
     Download,
     X,
     Wind,
     Upload,
+    LayoutGrid,
 } from "lucide-react";
 
 import PlogApp from "@/components/PlogApp";
@@ -32,52 +31,45 @@ interface PlogItem {
     createdAt: string;
 }
 
-interface DayGroup {
-    date: string;
+interface MonthGroup {
+    key: string;
     label: string;
     plogs: PlogItem[];
 }
 
-const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
-
-function formatDayLabel(dateStr: string): string {
+function formatDateDot(dateStr: string): string {
     const d = new Date(dateStr);
-    const year = d.getFullYear();
-    const month = d.getMonth() + 1;
-    const day = d.getDate();
-    const weekday = WEEKDAYS[d.getDay()];
-    return `${year}年${month}月${day}日 周${weekday}`;
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}.${m}.${day}`;
 }
 
-function formatDateShort(dateStr: string): string {
-    const d = new Date(dateStr);
-    const hours = d.getHours().toString().padStart(2, "0");
-    const mins = d.getMinutes().toString().padStart(2, "0");
-    return `${hours}:${mins}`;
-}
-
-function groupByDay(plogs: PlogItem[]): DayGroup[] {
+function groupByMonth(plogs: PlogItem[]): MonthGroup[] {
     const groups: Map<string, PlogItem[]> = new Map();
 
     for (const plog of plogs) {
-        const day = (plog.createdAt || "").slice(0, 10);
+        const d = new Date(plog.createdAt);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 
-        if (!groups.has(day))
-            groups.set(day, []);
+        if (!groups.has(key))
+            groups.set(key, []);
 
-        groups.get(day)!.push(plog);
+        groups.get(key)!.push(plog);
     }
 
-    const sorted = Array.from(groups.entries()).sort(([a], [b]) => b.localeCompare(a)).map(([date, plogs]) => ({
-        date,
-        label: formatDayLabel(date),
+    return Array.from(groups.entries()).sort(([a], [b]) => b.localeCompare(a)).map(([key, plogs]) => {
+        const [y, m] = key.split("-").map(Number);
 
-        plogs: plogs.sort(
-            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        )
-    }));
+        return {
+            key,
+            label: `${y}年${m}月`,
 
-    return sorted;
+            plogs: plogs.sort(
+                (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            )
+        };
+    });
 }
 
 function getAvailableMonths(plogs: PlogItem[]): {
@@ -103,6 +95,9 @@ function getAvailableMonths(plogs: PlogItem[]): {
         };
     }).sort((a, b) => b.year - a.year || b.month - a.month);
 }
+
+// 每张照片轻微错落的贴放角度，营造手贴上墙的手作感
+const ROTATIONS = [-2, 1.5, -1, 2, -1.5, 1, -2.5, 0.5, -1.8, 1.2];
 
 export default function HomePage() {
     const [plogs, setPlogs] = useState<PlogItem[]>([]);
@@ -205,6 +200,8 @@ export default function HomePage() {
                 audioRef.current = null;
                 setPlayingId(null);
             }
+
+            setPreviewPlog(prev => (prev?.id === id ? null : prev));
         } catch (err) {
             console.error("Delete error:", err);
         } finally {
@@ -215,7 +212,7 @@ export default function HomePage() {
     const scrollToMonth = useCallback((monthKey: string) => {
         setSelectedMonth(monthKey);
         setShowMonthPicker(false);
-        const el = document.getElementById(`day-${monthKey}`);
+        const el = document.getElementById(`month-${monthKey}`);
 
         if (el) {
             el.scrollIntoView({
@@ -242,8 +239,9 @@ export default function HomePage() {
         }
     }, []);
 
-    const dayGroups = groupByDay(plogs);
+    const monthGroups = groupByMonth(plogs);
     const availableMonths = getAvailableMonths(plogs);
+    let cardIndex = 0;
 
     return (
         <div className="mm-stage">
@@ -262,7 +260,7 @@ export default function HomePage() {
                                 fontSize: "16px",
                                 textAlign: "left",
                                 fontWeight: "bold"
-                            }}>我的回忆</h1>
+                            }}>回忆墙</h1>
                         <span
                             className="text-xs text-muted-foreground ml-1"
                             style={{
@@ -274,13 +272,22 @@ export default function HomePage() {
                 </div>
             </header>
 
-            <main ref={timelineRef} className="flex-1 max-w-2xl mx-auto w-full px-4 py-4">
+            <main
+                ref={timelineRef}
+                className="flex-1 w-full py-5"
+                style={{
+                    background: `
+                        radial-gradient(circle at 12% 6%, rgba(255,255,255,0.55) 0%, transparent 38%),
+                        radial-gradient(circle at 88% 94%, rgba(170,188,212,0.4) 0%, transparent 42%),
+                        linear-gradient(175deg, #eef1f6 0%, #e6ebf2 55%, #dfe5ed 100%)
+                    `,
+                }}>
                 {/* Month filter */}
                 {availableMonths.length > 0 && (
-                  <div className="mb-4">
+                  <div className="mb-5 px-4">
                     <button
                         onClick={() => setShowMonthPicker(!showMonthPicker)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/50 border border-white/70 text-xs text-[#4a72ab] hover:bg-white/70 transition-morandi"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/70 border border-white/90 text-xs text-[#4a5b73] shadow-sm hover:bg-white transition-morandi"
                         style={{
                             fontFamily: "\"Noto Serif SC\", serif"
                         }}>
@@ -289,7 +296,7 @@ export default function HomePage() {
                         <ChevronDown className="w-3 h-3" />
                     </button>
                     {showMonthPicker && <div
-                        className="mt-2 p-2 rounded-xl bg-card border border-border/50 shadow-lg"
+                        className="mt-2 p-2 rounded-xl bg-white border border-white/90 shadow-lg"
                         style={{ maxWidth: "320px" }}>
                         <div className="grid grid-cols-4 gap-1.5">
                             <button
@@ -319,59 +326,37 @@ export default function HomePage() {
                         <ImageIcon className="w-8 h-8 text-muted-foreground/40" />
                     </div>
                     <div className="text-center">
-                        <p className="text-foreground font-medium mb-1">还没有记忆</p>
-                        <p className="text-sm text-muted-foreground">点击下方「记忆上传」，制作你的第一个 Plog</p>
+                        <p className="text-foreground font-medium mb-1">墙上还没有回忆</p>
+                        <p className="text-sm text-muted-foreground">点击下方「记忆上传」，贴上第一张照片</p>
                     </div>
-                </div> : <div className="relative pl-6">
-                    {/* Timeline line */}
-                    <div
-                        className="absolute left-3 top-0 bottom-0 w-[1.5px]"
-                        style={{ background: "linear-gradient(to bottom, rgba(90,130,180,0.35), rgba(90,130,180,0.08))" }} />
-                    {dayGroups.map(group => {
-                        const monthKey = group.date.slice(0, 7);
+                </div> : <div className="px-4">
+                    {monthGroups.map(group => (
+                        <div key={group.key} id={`month-${group.key}`} className="mb-8 scroll-mt-20">
+                            {/* Month label */}
+                            <h2
+                                className="mb-3 text-[15px]"
+                                style={{
+                                    fontFamily: "\"Noto Serif SC\", serif",
+                                    color: "#4a5b73"
+                                }}>{group.label}</h2>
+                            {/* Wall grid */}
+                            <div className="grid grid-cols-3 gap-4">
+                                {group.plogs.map(plog => {
+                                    const rotation = ROTATIONS[cardIndex++ % ROTATIONS.length];
 
-                        return (
-                            <div key={group.date} id={`day-${monthKey}`} className="mb-6 scroll-mt-20">
-                                {/* Day label */}
-                                <div className="flex items-center gap-2 mb-3 -ml-[18px]">
-                                    <div
-                                        className="w-[15px] h-[15px] rounded-full flex-shrink-0 z-10"
-                                        style={{
-                                            background: "linear-gradient(150deg,#8fb3e6,#5c93d8)",
-                                            boxShadow: "0 0 0 3px rgba(255,255,255,0.6)",
-                                        }} />
-                                    <span
-                                        className="text-sm font-medium text-foreground"
-                                        style={{
-                                            fontFamily: "\"Noto Serif SC\", serif",
-                                            fontWeight: "normal"
-                                        }}>{group.label}</span>
-                                </div>
-                                {/* Cards */}
-                                <div className="ml-0">
-                                    {group.plogs.length === 1 ? <PlogCard
-                                        plog={group.plogs[0]}
-                                        isPlaying={playingId === group.plogs[0].id}
-                                        isDeleting={deletingId === group.plogs[0].id}
-                                        onPlay={togglePlay}
-                                        onDelete={handleDelete}
-                                        onPreview={setPreviewPlog}
-                                        showTime={true} /> : <div className="flex gap-3 overflow-x-auto custom-scrollbar pb-2 -mx-1 px-1">
-                                        {group.plogs.map(plog => <div key={plog.id} className="flex-shrink-0 w-56">
-                                            <PlogCard
-                                                plog={plog}
-                                                isPlaying={playingId === plog.id}
-                                                isDeleting={deletingId === plog.id}
-                                                onPlay={togglePlay}
-                                                onDelete={handleDelete}
-                                                onPreview={setPreviewPlog}
-                                                showTime={true} />
-                                        </div>)}
-                                    </div>}
-                                </div>
+                                    return (
+                                        <PolaroidCard
+                                            key={plog.id}
+                                            plog={plog}
+                                            isPlaying={playingId === plog.id}
+                                            onPlay={togglePlay}
+                                            onPreview={setPreviewPlog}
+                                            rotation={rotation} />
+                                    );
+                                })}
                             </div>
-                        );
-                    })}
+                        </div>
+                    ))}
                 </div>}
             </main>
             <footer className="py-3 text-center">
@@ -396,16 +381,28 @@ export default function HomePage() {
                         className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl"
                         onClick={(e) => e.stopPropagation()}
                     />
-                    {/* Download button */}
-                    <button
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            handleDownloadImage(previewPlog.imageUrl, `plog_${previewPlog.id}.png`);
-                        }}
-                        className="absolute bottom-6 right-6 w-12 h-12 rounded-full bg-white/15 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/25 transition-colors shadow-lg"
-                        title="下载图片">
-                        <Download className="w-5 h-5" />
-                    </button>
+                    {/* Action buttons */}
+                    <div className="absolute bottom-6 right-6 flex items-center gap-3">
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                handleDelete(previewPlog.id);
+                            }}
+                            disabled={deletingId === previewPlog.id}
+                            className="w-12 h-12 rounded-full bg-white/15 backdrop-blur-sm flex items-center justify-center text-white hover:bg-destructive/60 transition-colors shadow-lg disabled:opacity-50"
+                            title="删除">
+                            {deletingId === previewPlog.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <Trash2 className="w-5 h-5" />}
+                        </button>
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                handleDownloadImage(previewPlog.imageUrl, `plog_${previewPlog.id}.png`);
+                            }}
+                            className="w-12 h-12 rounded-full bg-white/15 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/25 transition-colors shadow-lg"
+                            title="下载图片">
+                            <Download className="w-5 h-5" />
+                        </button>
+                    </div>
                     {/* Emotion tag in preview */}
                     {previewPlog.emotion && (
                         <div
@@ -437,8 +434,8 @@ export default function HomePage() {
                             <span className="text-[10px]">记忆风铃</span>
                         </button>
                         <button onClick={() => setActiveTab("timeline")} className={`flex flex-col items-center gap-1 px-4 py-2 rounded-xl transition-morandi ${activeTab === "timeline" ? "text-[#33507a]" : "text-[#33507a]/40 hover:text-[#33507a]/70"}`}>
-                            <Clock className="w-[18px] h-[18px]" />
-                            <span className="text-[10px]">时光轴</span>
+                            <LayoutGrid className="w-[18px] h-[18px]" />
+                            <span className="text-[10px]">回忆墙</span>
                         </button>
                     </div>
                 </nav>
@@ -447,109 +444,85 @@ export default function HomePage() {
     );
 }
 
-interface PlogCardProps {
+interface PolaroidCardProps {
     plog: PlogItem;
     isPlaying: boolean;
-    isDeleting: boolean;
     onPlay: (plog: PlogItem) => void;
-    onDelete: (id: string) => void;
     onPreview: (plog: PlogItem) => void;
-    showTime: boolean;
+    rotation: number;
 }
 
-function PlogCard(
+const PIN_GRADIENT = "radial-gradient(circle at 32% 28%, #ffffff 0%, #8fb3e6 45%, #3f6aa8 100%)";
+
+function PolaroidCard(
     {
         plog,
         isPlaying,
-        isDeleting,
         onPlay,
-        onDelete,
         onPreview,
-        showTime
-    }: PlogCardProps
+        rotation
+    }: PolaroidCardProps
 ) {
     return (
         <div
-            className="rounded-[20px] overflow-hidden border border-white/70 transition-morandi group"
-            style={{ boxShadow: "0 8px 20px rgba(90,130,180,0.14)" }}>
-            {/* Image area - fully visible, no overlay */}
+            className="relative cursor-pointer transition-transform duration-200 hover:z-10 hover:scale-[1.04]"
+            style={{ transform: `rotate(${rotation}deg)` }}
+            onClick={() => onPreview(plog)}>
             <div
-                className="relative aspect-[4/3] overflow-hidden bg-muted/20 cursor-pointer"
-                onClick={() => onPreview(plog)}>
-                <img
-                    src={plog.imageUrl}
-                    alt="Plog"
-                    className="w-full h-full object-cover"
-                    loading="lazy" />
-                {/* Playing indicator */}
-                {isPlaying && <div
-                    className="absolute top-2 left-2 flex items-center gap-1 px-2 py-1 rounded-full bg-primary/90 text-primary-foreground text-xs">
-                    <Volume2 className="w-3 h-3" />
-                    <span className="flex gap-0.5">
-                        <span className="w-0.5 h-2.5 bg-primary-foreground rounded-full animate-pulse" />
-                        <span
-                            className="w-0.5 h-2.5 bg-primary-foreground rounded-full animate-pulse [animation-delay:0.15s]" />
-                        <span
-                            className="w-0.5 h-2.5 bg-primary-foreground rounded-full animate-pulse [animation-delay:0.3s]" />
-                    </span>
-                </div>}
-            </div>
-            {/* Frosted glass info area below the image */}
-            <div
-                className="p-3"
+                className="relative bg-white pt-2 px-2 pb-7 rounded-[3px]"
                 style={{
-                    background: "linear-gradient(to bottom, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.85) 100%)",
-                    backdropFilter: "blur(16px)",
-                    WebkitBackdropFilter: "blur(16px)",
-                }}
-            >
-                {/* Emotion tag + time row */}
-                <div className="flex items-center gap-1.5">
-                    {plog.emotion && <span
-                        className="px-2 py-0.5 rounded-full text-[10px] text-[#2f5f9e] font-medium"
-                        style={{
-                            fontFamily: "\"Noto Serif SC\", serif",
-                            background: "rgba(143,179,230,0.3)"
-                        }}>
-                        {plog.emotion}
-                    </span>}
-                    {showTime && <span
-                        className="text-[10px] text-[#33507a]/45 flex items-center gap-0.5"
-                        style={{
-                            fontFamily: "\"Noto Serif SC\", serif"
-                        }}>
-                        <Clock className="w-2 h-2" />
-                        {formatDateShort(plog.createdAt)}
-                    </span>}
-                    <div className="flex-1" />
-                    {/* Audio play button */}
+                    boxShadow: "0 10px 18px -6px rgba(50,70,100,0.35), 0 2px 4px rgba(50,70,100,0.15)"
+                }}>
+                {/* 图钉 */}
+                <div
+                    className="absolute left-1/2 -translate-x-1/2 -top-[7px] w-[13px] h-[13px] rounded-full z-20"
+                    style={{
+                        background: PIN_GRADIENT,
+                        boxShadow: "0 2px 3px rgba(20,30,50,0.45)"
+                    }} />
+                {/* 照片 */}
+                <div className="relative aspect-square overflow-hidden bg-muted/20">
+                    <img
+                        src={plog.imageUrl}
+                        alt="回忆"
+                        className="w-full h-full object-cover"
+                        loading="lazy" />
+                    {/* 音频迷你播放按钮 */}
                     {plog.audioUrl && <button
                         onClick={e => {
                             e.stopPropagation();
                             onPlay(plog);
                         }}
-                        className={`w-7 h-7 rounded-full flex items-center justify-center transition-morandi ${isPlaying ? "bg-primary text-primary-foreground scale-110 shadow-md" : "bg-[#8fb3e6]/25 text-[#5c7fb0] hover:bg-[#8fb3e6]/40"}`}>
+                        className={`absolute bottom-1 left-1 w-6 h-6 rounded-full flex items-center justify-center transition-transform ${isPlaying ? "scale-110" : ""}`}
+                        style={{
+                            background: isPlaying ? "#5c93d8" : "rgba(255,255,255,0.85)",
+                            color: isPlaying ? "#fff" : "#3f6aa8",
+                            boxShadow: "0 2px 5px rgba(0,0,0,0.25)"
+                        }}>
                         {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 ml-[1px]" />}
                     </button>}
-                    {/* Delete button */}
-                    <button
-                        onClick={e => {
-                            e.stopPropagation();
-                            onDelete(plog.id);
-                        }}
-                        disabled={isDeleting}
-                        className="w-7 h-7 rounded-full flex items-center justify-center text-foreground/30 hover:text-destructive hover:bg-destructive/10 transition-morandi disabled:opacity-50">
-                        {isDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
-                    </button>
+                    {/* 情绪贴纸 */}
+                    {plog.emotion && <span
+                        className="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.5 rounded-full text-white whitespace-nowrap"
+                        style={{
+                            background: "linear-gradient(135deg, #8fb3e6, #5c93d8)",
+                            boxShadow: "0 2px 4px rgba(50,70,100,0.3)",
+                            fontFamily: "\"Noto Serif SC\", serif",
+                            fontSize: "8px"
+                        }}>
+                        {plog.emotion}
+                    </span>}
                 </div>
-                {/* Polished text preview */}
-                {plog.polishedText && <p
-                    className="text-xs text-foreground/75 line-clamp-2 leading-relaxed mt-1"
+                {/* 手写日期 */}
+                <p
+                    className="text-center mt-1.5 leading-none"
                     style={{
-                        fontFamily: "\"Noto Sans SC\", sans-serif"
+                        fontFamily: "'Ma Shan Zheng', cursive",
+                        color: "#3f5a80",
+                        fontSize: "13px"
                     }}>
-                    {plog.polishedText}
-                </p>}
+                    {formatDateDot(plog.createdAt)}
+                </p>
             </div>
         </div>
     );
