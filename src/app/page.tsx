@@ -11,13 +11,13 @@ import {
     ChevronDown,
     Download,
     X,
-    Wind,
+    Waves,
     Upload,
     LayoutGrid,
 } from "lucide-react";
 
 import PlogApp from "@/components/PlogApp";
-import MemoryChime from "@/components/MemoryChime";
+import Echo from "@/components/Echo";
 
 interface PlogItem {
     id: string;
@@ -37,12 +37,12 @@ interface MonthGroup {
     plogs: PlogItem[];
 }
 
+// 年月已经由所在的月份分组标题显示，卡片上只需要日
 function formatDateDot(dateStr: string): string {
     const d = new Date(dateStr);
-    const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
-    return `${y}.${m}.${day}`;
+    return `${m}.${day}`;
 }
 
 function groupByMonth(plogs: PlogItem[]): MonthGroup[] {
@@ -277,10 +277,12 @@ export default function HomePage() {
                 className="flex-1 w-full py-5"
                 style={{
                     background: `
-                        radial-gradient(circle at 12% 6%, rgba(255,255,255,0.55) 0%, transparent 38%),
-                        radial-gradient(circle at 88% 94%, rgba(170,188,212,0.4) 0%, transparent 42%),
-                        linear-gradient(175deg, #eef1f6 0%, #e6ebf2 55%, #dfe5ed 100%)
+                        radial-gradient(circle at 12% 6%, rgba(255,255,255,0.45) 0%, transparent 40%),
+                        radial-gradient(circle at 88% 94%, rgba(143,179,230,0.28) 0%, transparent 45%),
+                        linear-gradient(175deg, rgba(255,255,255,0.32) 0%, rgba(219,232,251,0.22) 55%, rgba(169,200,242,0.28) 100%)
                     `,
+                    backdropFilter: "blur(22px) saturate(160%)",
+                    WebkitBackdropFilter: "blur(22px) saturate(160%)",
                 }}>
                 {/* Month filter */}
                 {availableMonths.length > 0 && (
@@ -415,7 +417,7 @@ export default function HomePage() {
             )}
                 </>)}
                 {activeTab === "upload" && <Suspense><PlogApp embedded onSave={() => { fetchPlogs(); }} /></Suspense>}
-                {activeTab === "chime" && <MemoryChime />}
+                {activeTab === "chime" && <Echo />}
                 </div>
                 <nav
                     className="flex-shrink-0 border-t border-white/60 relative z-30"
@@ -430,8 +432,8 @@ export default function HomePage() {
                             <span className="text-[10px]">记忆上传</span>
                         </button>
                         <button onClick={() => setActiveTab("chime")} className={`flex flex-col items-center gap-1 px-4 py-2 rounded-xl transition-morandi ${activeTab === "chime" ? "text-[#33507a]" : "text-[#33507a]/40 hover:text-[#33507a]/70"}`}>
-                            <Wind className="w-[18px] h-[18px]" />
-                            <span className="text-[10px]">记忆风铃</span>
+                            <Waves className="w-[18px] h-[18px]" />
+                            <span className="text-[10px]">回响</span>
                         </button>
                         <button onClick={() => setActiveTab("timeline")} className={`flex flex-col items-center gap-1 px-4 py-2 rounded-xl transition-morandi ${activeTab === "timeline" ? "text-[#33507a]" : "text-[#33507a]/40 hover:text-[#33507a]/70"}`}>
                             <LayoutGrid className="w-[18px] h-[18px]" />
@@ -501,27 +503,17 @@ function PolaroidCard(
                         }}>
                         {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 ml-[1px]" />}
                     </button>}
-                    {/* 情绪贴纸 */}
-                    {plog.emotion && <span
-                        className="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.5 rounded-full text-white whitespace-nowrap"
-                        style={{
-                            background: "linear-gradient(135deg, #8fb3e6, #5c93d8)",
-                            boxShadow: "0 2px 4px rgba(50,70,100,0.3)",
-                            fontFamily: "\"Noto Serif SC\", serif",
-                            fontSize: "8px"
-                        }}>
-                        {plog.emotion}
-                    </span>}
                 </div>
-                {/* 手写日期 */}
+                {/* 手写日期 + 心情 */}
                 <p
-                    className="text-center mt-1.5 leading-none"
+                    className="text-center mt-1.5 leading-tight px-0.5"
                     style={{
                         fontFamily: "'Ma Shan Zheng', cursive",
                         color: "#3f5a80",
                         fontSize: "13px"
                     }}>
                     {formatDateDot(plog.createdAt)}
+                    {plog.emotion && <span style={{ color: "#5c7fb0" }}> · {plog.emotion}</span>}
                 </p>
             </div>
         </div>
