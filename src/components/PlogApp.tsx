@@ -846,8 +846,15 @@ export default function PlogApp(
                 await polishText(transcribed, "light");
             }
         } catch (err) {
-            console.error("Transcription error:", err);
-            setErrorMessage(err instanceof Error ? err.message : "语音识别失败，请重试");
+            const errMsg = err instanceof Error ? err.message : String(err);
+            // 静音/无有效语音是正常场景，给出友好提示而非报错
+            if (errMsg.includes("silence") || errMsg.includes("no valid speech") || errMsg.includes("20000003")) {
+                setRawText("");
+                setErrorMessage("未检测到语音，请重新录音并说话");
+            } else {
+                console.error("Transcription error:", err);
+                setErrorMessage(errMsg || "语音识别失败，请重试");
+            }
         } finally {
             setIsTranscribing(false);
         }
