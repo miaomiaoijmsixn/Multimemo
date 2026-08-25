@@ -236,7 +236,7 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
 export default function PlogApp(
     {
         embedded = false,
-        onSave,
+        onSave
     }: {
         embedded?: boolean;
         onSave?: () => void;
@@ -279,7 +279,6 @@ export default function PlogApp(
     const previewImageRef = useRef<HTMLImageElement | null>(null);
     const currentImage = images[currentIndex] || null;
 
-
     useEffect(() => {
         const fontNames = FONT_KEYS.map(key => FONT_CONFIGS[key].canvasFont);
 
@@ -287,7 +286,6 @@ export default function PlogApp(
             fontNames.map(name => document.fonts.load(`48px "${name}"`).catch(() => {}))
         ).then(() => setFontsLoaded(true));
     }, []);
-
 
     useEffect(() => {
         if (currentImage) {
@@ -575,18 +573,30 @@ export default function PlogApp(
         setCurrentIndex(prev => prev < images.length - 1 ? prev + 1 : 0);
     }, [images.length]);
 
-    // ---- Camera capture functions ----
     const startCamera = useCallback(async () => {
         try {
-            // Stop existing stream
             if (cameraStream) {
                 cameraStream.getTracks().forEach(t => t.stop());
             }
+
             const stream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode, width: { ideal: 1280 }, height: { ideal: 1920 } },
+                video: {
+                    facingMode,
+
+                    width: {
+                        ideal: 1280
+                    },
+
+                    height: {
+                        ideal: 1920
+                    }
+                },
+
                 audio: false
             });
+
             setCameraStream(stream);
+
             if (videoRef.current) {
                 videoRef.current.srcObject = stream;
             }
@@ -602,25 +612,22 @@ export default function PlogApp(
         }
     }, [cameraStream]);
 
-
     const toggleFacingMode = useCallback(() => {
         setFacingMode(prev => prev === "user" ? "environment" : "user");
     }, []);
 
-    // Auto-start camera when showUploadHint is true
     useEffect(() => {
         if (showUploadHint && !cameraStream) {
             startCamera();
         }
+
         return () => {
-            // Cleanup camera on unmount
             if (cameraStream) {
                 cameraStream.getTracks().forEach(t => t.stop());
             }
         };
     }, [showUploadHint, cameraStream, startCamera]);
 
-    // Re-start camera when facing mode changes
     useEffect(() => {
         if (showUploadHint) {
             startCamera();
@@ -685,32 +692,48 @@ export default function PlogApp(
     }, [isRecording]);
 
     const capturePhoto = useCallback(() => {
-        if (!videoRef.current) return;
+        if (!videoRef.current)
+            return;
+
         const video = videoRef.current;
         const canvas = document.createElement("canvas");
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
         const ctx = canvas.getContext("2d");
-        if (!ctx) return;
+
+        if (!ctx)
+            return;
+
         ctx.drawImage(video, 0, 0);
-        canvas.toBlob((blob) => {
-            if (!blob) return;
+
+        canvas.toBlob(blob => {
+            if (!blob)
+                return;
+
             const url = URL.createObjectURL(blob);
             const img = new Image();
+
             img.onload = () => {
                 setImages(prev => {
-                    const newItem = { url, img, audioBlob: null, audioUrl: null } as unknown as ImageItem;
+                    const newItem = {
+                        url,
+                        img,
+                        audioBlob: null,
+                        audioUrl: null
+                    } as unknown as ImageItem;
+
                     setCurrentIndex(prev.length);
                     setShowUploadHint(false);
                     return [...prev, newItem];
                 });
             };
+
             img.src = url;
             stopCamera();
-            // Auto-start recording after photo captured
             setTimeout(() => startRecording(), 300);
         }, "image/jpeg", 0.92);
     }, [stopCamera, startRecording]);
+
     const polishText = useCallback(async (text: string, style: TextStyle) => {
         setIsPolishing(true);
         setStreamingText("");
@@ -849,12 +872,11 @@ export default function PlogApp(
             }
         } catch (err) {
             const errMsg = err instanceof Error ? err.message : String(err);
-            // 静音/无有效语音是正常场景，给出友好提示而非报错
+
             if (errMsg.includes("silence") || errMsg.includes("no valid speech") || errMsg.includes("20000003")) {
                 setRawText("");
                 setErrorMessage("未检测到语音，请重新录音并说话");
             } else if (errMsg.includes("402") || errMsg.includes("额度")) {
-                // 上游语音识别服务额度不足，是服务方限制而非代码缺陷
                 console.warn("Transcription quota error:", err);
                 setErrorMessage("语音识别服务额度已用完，请稍后再试");
             } else {
@@ -1057,41 +1079,39 @@ export default function PlogApp(
                 {}
                 {showUploadHint && <div
                     className="flex-1 flex flex-col items-center justify-center relative bg-black/90 rounded-2xl overflow-hidden min-h-[60vh]">
-                    {/* Camera video feed */}
+                    {}
                     <video
                         ref={videoRef}
                         autoPlay
                         playsInline
                         muted
                         className="w-full h-full object-cover absolute inset-0"
-                        style={{ transform: facingMode === "user" ? "scaleX(-1)" : "none" }}
-                    />
-                    {/* Capture / Recording button - center bottom */}
-                    <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-4">
+                        style={{
+                            transform: facingMode === "user" ? "scaleX(-1)" : "none"
+                        }} />
+                    {}
+                    <div
+                        className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-4">
                         <button
                             onClick={toggleFacingMode}
                             className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center active:scale-95 transition-transform"
                             title="切换摄像头">
                             <RefreshCw className="w-5 h-5 text-white" />
                         </button>
-                        {isRecording ? (
-                            <button
-                                onClick={stopRecording}
-                                className="w-16 h-16 rounded-full border-4 border-red-400 bg-red-500/60 flex items-center justify-center active:scale-90 transition-transform animate-pulse"
-                                title="停止录音">
-                                <MicOff className="w-6 h-6 text-white" />
-                            </button>
-                        ) : (
-                            <button
-                                onClick={capturePhoto}
-                                className="w-16 h-16 rounded-full border-4 border-white bg-white/20 flex items-center justify-center active:scale-90 transition-transform"
-                                title="拍摄">
-                                <div className="w-12 h-12 rounded-full bg-white/80" />
-                            </button>
-                        )}
-                        <div className="w-10 h-10" /> {/* spacer for symmetry */}
+                        {isRecording ? <button
+                            onClick={stopRecording}
+                            className="w-16 h-16 rounded-full border-4 border-red-400 bg-red-500/60 flex items-center justify-center active:scale-90 transition-transform animate-pulse"
+                            title="停止录音">
+                            <MicOff className="w-6 h-6 text-white" />
+                        </button> : <button
+                            onClick={capturePhoto}
+                            className="w-16 h-16 rounded-full border-4 border-white bg-white/20 flex items-center justify-center active:scale-90 transition-transform"
+                            title="拍摄">
+                            <div className="w-12 h-12 rounded-full bg-white/80" />
+                        </button>}
+                        <div className="w-10 h-10" /> {}
                     </div>
-                    {/* Album button - bottom right */}
+                    {}
                     <button
                         onClick={() => fileInputRef.current?.click()}
                         className="absolute bottom-6 right-4 flex items-center gap-1.5 px-3 py-2 rounded-full bg-white/20 backdrop-blur-sm active:scale-95 transition-transform"
@@ -1123,7 +1143,7 @@ export default function PlogApp(
                                 fontFamily: "\"Noto Serif SC\", serif"
                             }}>
                             <GripVertical className="w-3 h-3" />拖拽移动 · 双击编辑
-                                                                                                                                                            </div>}
+                                                                                                                                                                                        </div>}
                         {}
                         {images.length > 1 && <>
                             <button
@@ -1149,9 +1169,9 @@ export default function PlogApp(
                             className="absolute top-3 left-3 w-7 h-7 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center shadow-sm hover:bg-destructive/20 transition-morandi">
                             <X className="w-3.5 h-3.5 text-foreground" />
                         </button>
-                    {}
-                    {currentImage && (
-                        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5">
+                        {}
+                        {currentImage && <div
+                            className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5">
                             <button
                                 onClick={isRecording ? stopRecording : startRecording}
                                 disabled={isTranscribing || isPolishing}
@@ -1167,8 +1187,7 @@ export default function PlogApp(
                                 {isRecording ? <MicOff className="w-5 h-5" /> : isTranscribing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Mic className="w-5 h-5" />}
                             </button>
                             {isRecording && <p className="text-xs text-white/90 drop-shadow">点击停止录音</p>}
-                        </div>
-                    )}
+                        </div>}
                     </div>}
                     {}
                     {images.length > 1 && <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-1 px-0.5">
@@ -1299,7 +1318,7 @@ export default function PlogApp(
                                 {fontColor && <button
                                     onClick={() => setFontColor(null)}
                                     className="text-xs text-muted-foreground hover:text-foreground transition-morandi ml-1">重置
-                                                                                                                                                </button>}
+                                                                                                                                                                                    </button>}
                             </div>
                         </div>
                     </div>}
@@ -1349,7 +1368,7 @@ export default function PlogApp(
                                 style={{
                                     fontFamily: "\"Noto Serif SC\", serif"
                                 }}>查看原始文字
-                                                                                                                                                                                    </summary>
+                                                                                                                                                                                                                    </summary>
                             <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{rawText}</p>
                         </details>}
                         {}
@@ -1396,16 +1415,16 @@ export default function PlogApp(
                         }}>
                         {isSaving ? <>
                             <Loader2 className="w-4 h-4 animate-spin" />保存中...
-                                                                                                                                                            </> : <>
+                                                                                                                                                                                        </> : <>
                             <span className="text-base leading-none">✦</span>珍藏记忆
-                                                                                                                                                            </>}
+                                                                                                                                                                                        </>}
                     </Button>}
                     {!displayText && !isTranscribing && !isPolishing && <div className="text-center py-2">
                         <p
                             className="text-sm text-muted-foreground"
                             style={{
                                 fontWeight: "bold"
-                            }}>点击麦克风图标，为这张照片录制一段话</p>
+                            }}>点击拍摄并录音，捕捉最真实的当下</p>
                         <p
                             className="text-xs text-muted-foreground/60 mt-1"
                             style={{
