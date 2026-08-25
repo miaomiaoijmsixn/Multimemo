@@ -851,6 +851,10 @@ export default function PlogApp(
             if (errMsg.includes("silence") || errMsg.includes("no valid speech") || errMsg.includes("20000003")) {
                 setRawText("");
                 setErrorMessage("未检测到语音，请重新录音并说话");
+            } else if (errMsg.includes("402") || errMsg.includes("额度")) {
+                // 上游语音识别服务额度不足，是服务方限制而非代码缺陷
+                console.warn("Transcription quota error:", err);
+                setErrorMessage("语音识别服务额度已用完，请稍后再试");
             } else {
                 console.error("Transcription error:", err);
                 setErrorMessage(errMsg || "语音识别失败，请重试");

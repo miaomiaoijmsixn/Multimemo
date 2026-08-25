@@ -29,8 +29,22 @@ export async function POST(request: NextRequest) {
       duration: result.duration,
     });
   } catch (error: unknown) {
+    const upstreamStatus =
+      (error as { response?: { status?: number }; status?: number })
+        ?.response?.status ??
+      (error as { status?: number })?.status;
     const message =
       error instanceof Error ? error.message : "语音识别失败";
+
+    // 语音识别服务额度不足（上游返回 402），不是代码 bug，给出可理解的提示
+    if (upstreamStatus === 402 || message.includes("402")) {
+      console.warn("ASR quota exhausted:", message);
+      return NextResponse.json(
+        { error: "语音识别服务额度已用完，请稍后再试" },
+        { status: 402 }
+      );
+    }
+
     console.error("ASR error:", message);
     return NextResponse.json({ error: message }, { status: 500 });
   }
