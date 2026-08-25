@@ -1149,24 +1149,26 @@ export default function PlogApp(
                             className="absolute top-3 left-3 w-7 h-7 rounded-full bg-card/80 backdrop-blur-sm flex items-center justify-center shadow-sm hover:bg-destructive/20 transition-morandi">
                             <X className="w-3.5 h-3.5 text-foreground" />
                         </button>
-                    </div>}
                     {}
-                    {currentImage && <div className="flex justify-center py-4">
-                        <button
-                            onClick={isRecording ? stopRecording : startRecording}
-                            disabled={isTranscribing || isPolishing}
-                            className={`
+                    {currentImage && (
+                        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5">
+                            <button
+                                onClick={isRecording ? stopRecording : startRecording}
+                                disabled={isTranscribing || isPolishing}
+                                className={`
                     w-14 h-14 rounded-full flex items-center justify-center backdrop-blur-md border border-white/70
                     transition-morandi disabled:opacity-50 disabled:cursor-not-allowed
                     ${isRecording ? "animate-pulse-record text-[#d05a72]" : "text-[#33507a] hover:bg-white/70"}
                   `}
-                            style={{
-                                background: "rgba(255,255,255,0.55)",
-                                boxShadow: "0 8px 20px rgba(90,130,180,0.25), inset 0 1px 3px rgba(255,255,255,0.85)"
-                            }}>
-                            {isRecording ? <MicOff className="w-5 h-5" /> : isTranscribing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Mic className="w-5 h-5" />}
-                        </button>
-                        {isRecording && <p className="text-center text-xs text-muted-foreground mt-2">点击停止录音</p>}
+                                style={{
+                                    background: "rgba(255,255,255,0.55)",
+                                    boxShadow: "0 8px 20px rgba(90,130,180,0.25), inset 0 1px 3px rgba(255,255,255,0.85)"
+                                }}>
+                                {isRecording ? <MicOff className="w-5 h-5" /> : isTranscribing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Mic className="w-5 h-5" />}
+                            </button>
+                            {isRecording && <p className="text-xs text-white/90 drop-shadow">点击停止录音</p>}
+                        </div>
+                    )}
                     </div>}
                     {}
                     {images.length > 1 && <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-1 px-0.5">
