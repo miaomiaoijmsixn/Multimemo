@@ -7,6 +7,7 @@ import {
     Mic,
     MicOff,
     Upload,
+    RefreshCw,
     ImagePlus,
     Loader2,
     X,
@@ -15,6 +16,9 @@ import {
     Sparkles,
     GripVertical,
     Pencil,
+    Camera,
+    ImageIcon,
+    SwitchCamera,
 } from "lucide-react";
 
 interface ImageItem {
@@ -252,6 +256,9 @@ export default function PlogApp(
     const [rawText, setRawText] = useState("");
     const [streamingText, setStreamingText] = useState("");
     const [showUploadHint, setShowUploadHint] = useState(true);
+    const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+    const [facingMode, setFacingMode] = useState<"user" | "environment">("environment");
+    const videoRef = useRef<HTMLVideoElement>(null);
     const [errorMessage, setErrorMessage] = useState("");
     const [isEditing, setIsEditing] = useState(false);
     const [editText, setEditText] = useState("");
@@ -526,6 +533,7 @@ export default function PlogApp(
             setImages(prev => [...prev, ...newImages]);
             setCurrentIndex(prev => prev === 0 && images.length === 0 ? 0 : prev);
             setShowUploadHint(false);
+            stopCamera();
 
             if (images.length === 0) {
                 setCurrentIndex(0);
@@ -566,6 +574,80 @@ export default function PlogApp(
     const goToNext = useCallback(() => {
         setCurrentIndex(prev => prev < images.length - 1 ? prev + 1 : 0);
     }, [images.length]);
+
+    // ---- Camera capture functions ----
+    const startCamera = useCallback(async () => {
+        try {
+            // Stop existing stream
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(t => t.stop());
+            }
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode, width: { ideal: 1280 }, height: { ideal: 1920 } },
+                audio: false
+            });
+            setCameraStream(stream);
+            if (videoRef.current) {
+                videoRef.current.srcObject = stream;
+            }
+        } catch {
+            setErrorMessage("无法访问摄像头");
+        }
+    }, [cameraStream, facingMode]);
+
+    const stopCamera = useCallback(() => {
+        if (cameraStream) {
+            cameraStream.getTracks().forEach(t => t.stop());
+            setCameraStream(null);
+        }
+    }, [cameraStream]);
+
+    const capturePhoto = useCallback(() => {
+        if (!videoRef.current) return;
+        const video = videoRef.current;
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.drawImage(video, 0, 0);
+        canvas.toBlob((blob) => {
+            if (!blob) return;
+            const url = URL.createObjectURL(blob);
+            const img = new Image();
+            img.onload = () => {
+                setImages(prev => [...prev, { url, img, audioBlob: null, audioUrl: null } as unknown as ImageItem]);
+                setCurrentIndex(prev => prev + 1);
+                setShowUploadHint(false);
+            };
+            img.src = url;
+            stopCamera();
+        }, "image/jpeg", 0.92);
+    }, [stopCamera]);
+
+    const toggleFacingMode = useCallback(() => {
+        setFacingMode(prev => prev === "user" ? "environment" : "user");
+    }, []);
+
+    // Auto-start camera when showUploadHint is true
+    useEffect(() => {
+        if (showUploadHint && !cameraStream) {
+            startCamera();
+        }
+        return () => {
+            // Cleanup camera on unmount
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(t => t.stop());
+            }
+        };
+    }, [showUploadHint, cameraStream, startCamera]);
+
+    // Re-start camera when facing mode changes
+    useEffect(() => {
+        if (showUploadHint) {
+            startCamera();
+        }
+    }, [facingMode]);
 
     const startRecording = useCallback(async () => {
         try {
@@ -958,17 +1040,40 @@ export default function PlogApp(
                 className="flex-1 flex flex-col max-w-2xl mx-auto w-full px-4 pt-4 pb-6 gap-4">
                 {}
                 {showUploadHint && <div
-                    className="flex-1 flex flex-col items-center justify-center gap-4 py-6 cursor-pointer group"
-                    onClick={() => fileInputRef.current?.click()}>
-                    <div
-                        className="w-20 h-20 rounded-3xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-morandi">
-                        <Upload
-                            className="w-8 h-8 text-primary/60 group-hover:text-primary/80 transition-morandi" />
+                    className="flex-1 flex flex-col items-center justify-center relative bg-black/90 rounded-2xl overflow-hidden min-h-[60vh]">
+                    {/* Camera video feed */}
+                    <video
+                        ref={videoRef}
+                        autoPlay
+                        playsInline
+                        muted
+                        className="w-full h-full object-cover absolute inset-0"
+                        style={{ transform: facingMode === "user" ? "scaleX(-1)" : "none" }}
+                    />
+                    {/* Capture button - center bottom */}
+                    <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-4">
+                        <button
+                            onClick={toggleFacingMode}
+                            className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center active:scale-95 transition-transform"
+                            title="切换摄像头">
+                            <RefreshCw className="w-5 h-5 text-white" />
+                        </button>
+                        <button
+                            onClick={capturePhoto}
+                            className="w-16 h-16 rounded-full border-4 border-white bg-white/20 flex items-center justify-center active:scale-90 transition-transform"
+                            title="拍摄">
+                            <div className="w-12 h-12 rounded-full bg-white/80" />
+                        </button>
+                        <div className="w-10 h-10" /> {/* spacer for symmetry */}
                     </div>
-                    <div className="text-center">
-                        <p className="text-foreground font-medium mb-1">从相册选择照片</p>
-                        <p className="text-sm text-muted-foreground">支持多选，开始你的 Plog 之旅</p>
-                    </div>
+                    {/* Album button - bottom right */}
+                    <button
+                        onClick={() => fileInputRef.current?.click()}
+                        className="absolute bottom-6 right-4 flex items-center gap-1.5 px-3 py-2 rounded-full bg-white/20 backdrop-blur-sm active:scale-95 transition-transform"
+                        title="从相册选择">
+                        <ImageIcon className="w-4 h-4 text-white" />
+                        <span className="text-xs text-white">相册</span>
+                    </button>
                 </div>}
                 {}
                 <>
@@ -1021,7 +1126,7 @@ export default function PlogApp(
                         </button>
                     </div>}
                     {}
-                    <div className="flex justify-center py-4">
+                    {currentImage && <div className="flex justify-center py-4">
                         <button
                             onClick={isRecording ? stopRecording : startRecording}
                             disabled={isTranscribing || isPolishing}
@@ -1037,7 +1142,7 @@ export default function PlogApp(
                             {isRecording ? <MicOff className="w-5 h-5" /> : isTranscribing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Mic className="w-5 h-5" />}
                         </button>
                         {isRecording && <p className="text-center text-xs text-muted-foreground mt-2">点击停止录音</p>}
-                    </div>
+                    </div>}
                     {}
                     {images.length > 1 && <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-1 px-0.5">
                         {images.map((img, idx) => <button
@@ -1075,7 +1180,7 @@ export default function PlogApp(
                             <X className="w-4 h-4" />
                         </button>
                     </div>}
-                    <div
+                    {currentImage?.audioBlob && <div
                         className="space-y-3 px-4 py-3 rounded-xl bg-card border border-border/50">
                         <p
                             className="text-xs text-muted-foreground font-semibold tracking-wide"
@@ -1170,7 +1275,7 @@ export default function PlogApp(
                                                                                                                                                 </button>}
                             </div>
                         </div>
-                    </div>
+                    </div>}
                     {displayText && !isTranscribing && <div
                         className="space-y-3 px-4 py-3 rounded-xl bg-card border border-border/50">
                         {}
