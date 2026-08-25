@@ -602,31 +602,6 @@ export default function PlogApp(
         }
     }, [cameraStream]);
 
-    const capturePhoto = useCallback(() => {
-        if (!videoRef.current) return;
-        const video = videoRef.current;
-        const canvas = document.createElement("canvas");
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-        ctx.drawImage(video, 0, 0);
-        canvas.toBlob((blob) => {
-            if (!blob) return;
-            const url = URL.createObjectURL(blob);
-            const img = new Image();
-            img.onload = () => {
-                setImages(prev => {
-                    const newItem = { url, img, audioBlob: null, audioUrl: null } as unknown as ImageItem;
-                    setCurrentIndex(prev.length);
-                    setShowUploadHint(false);
-                    return [...prev, newItem];
-                });
-            };
-            img.src = url;
-            stopCamera();
-        }, "image/jpeg", 0.92);
-    }, [stopCamera]);
 
     const toggleFacingMode = useCallback(() => {
         setFacingMode(prev => prev === "user" ? "environment" : "user");
@@ -709,6 +684,33 @@ export default function PlogApp(
         }
     }, [isRecording]);
 
+    const capturePhoto = useCallback(() => {
+        if (!videoRef.current) return;
+        const video = videoRef.current;
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.drawImage(video, 0, 0);
+        canvas.toBlob((blob) => {
+            if (!blob) return;
+            const url = URL.createObjectURL(blob);
+            const img = new Image();
+            img.onload = () => {
+                setImages(prev => {
+                    const newItem = { url, img, audioBlob: null, audioUrl: null } as unknown as ImageItem;
+                    setCurrentIndex(prev.length);
+                    setShowUploadHint(false);
+                    return [...prev, newItem];
+                });
+            };
+            img.src = url;
+            stopCamera();
+            // Auto-start recording after photo captured
+            setTimeout(() => startRecording(), 300);
+        }, "image/jpeg", 0.92);
+    }, [stopCamera, startRecording]);
     const polishText = useCallback(async (text: string, style: TextStyle) => {
         setIsPolishing(true);
         setStreamingText("");
@@ -1064,7 +1066,7 @@ export default function PlogApp(
                         className="w-full h-full object-cover absolute inset-0"
                         style={{ transform: facingMode === "user" ? "scaleX(-1)" : "none" }}
                     />
-                    {/* Capture button - center bottom */}
+                    {/* Capture / Recording button - center bottom */}
                     <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-4">
                         <button
                             onClick={toggleFacingMode}
@@ -1072,12 +1074,21 @@ export default function PlogApp(
                             title="切换摄像头">
                             <RefreshCw className="w-5 h-5 text-white" />
                         </button>
-                        <button
-                            onClick={capturePhoto}
-                            className="w-16 h-16 rounded-full border-4 border-white bg-white/20 flex items-center justify-center active:scale-90 transition-transform"
-                            title="拍摄">
-                            <div className="w-12 h-12 rounded-full bg-white/80" />
-                        </button>
+                        {isRecording ? (
+                            <button
+                                onClick={stopRecording}
+                                className="w-16 h-16 rounded-full border-4 border-red-400 bg-red-500/60 flex items-center justify-center active:scale-90 transition-transform animate-pulse"
+                                title="停止录音">
+                                <MicOff className="w-6 h-6 text-white" />
+                            </button>
+                        ) : (
+                            <button
+                                onClick={capturePhoto}
+                                className="w-16 h-16 rounded-full border-4 border-white bg-white/20 flex items-center justify-center active:scale-90 transition-transform"
+                                title="拍摄">
+                                <div className="w-12 h-12 rounded-full bg-white/80" />
+                            </button>
+                        )}
                         <div className="w-10 h-10" /> {/* spacer for symmetry */}
                     </div>
                     {/* Album button - bottom right */}
@@ -1372,7 +1383,7 @@ export default function PlogApp(
                         </div>
                     </div>}
                     {}
-                    <Button
+                    {currentImage?.audioBlob && <Button
                         onClick={handleSave}
                         disabled={isSaving || !(currentImage?.polishedText || currentImage?.text)}
                         className="w-full py-6 rounded-full border-0 text-white font-medium text-sm gap-2 disabled:opacity-80"
@@ -1386,7 +1397,7 @@ export default function PlogApp(
                                                                                                                                                             </> : <>
                             <span className="text-base leading-none">✦</span>珍藏记忆
                                                                                                                                                             </>}
-                    </Button>
+                    </Button>}
                     {!displayText && !isTranscribing && !isPolishing && <div className="text-center py-2">
                         <p
                             className="text-sm text-muted-foreground"
