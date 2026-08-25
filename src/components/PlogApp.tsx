@@ -616,9 +616,12 @@ export default function PlogApp(
             const url = URL.createObjectURL(blob);
             const img = new Image();
             img.onload = () => {
-                setImages(prev => [...prev, { url, img, audioBlob: null, audioUrl: null } as unknown as ImageItem]);
-                setCurrentIndex(prev => prev + 1);
-                setShowUploadHint(false);
+                setImages(prev => {
+                    const newItem = { url, img, audioBlob: null, audioUrl: null } as unknown as ImageItem;
+                    setCurrentIndex(prev.length);
+                    setShowUploadHint(false);
+                    return [...prev, newItem];
+                });
             };
             img.src = url;
             stopCamera();
