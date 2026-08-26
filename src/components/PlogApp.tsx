@@ -940,7 +940,7 @@ export default function PlogApp(
             const fontConfig = FONT_CONFIGS[fontStyle];
             await document.fonts.load(`${fontSize}px "${fontConfig.canvasFont}"`);
             renderCanvas();
-            const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png", 1.0));
+            const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.85));
 
             if (!blob)
                 throw new Error("生成图片失败");

@@ -98,6 +98,28 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Generate emotion if not provided
+    let finalEmotion = emotion || null;
+    if (!finalEmotion && (polishedText || rawText)) {
+      try {
+        const config2 = new Config();
+        const llmClient2 = new LLMClient(config2);
+        const emotionResponse = await llmClient2.invoke(
+          [
+            { role: "system", content: "根据用户提供的文字内容，用一个简洁的情绪标签概括（不超过5个字，如'开心''感动''怀念''治愈'等）。只返回标签，不要解释。" },
+            { role: "user", content: polishedText || rawText },
+          ],
+          { model: "doubao-seed-2-0-lite-260215", temperature: 0.3 }
+        );
+        finalEmotion = emotionResponse.content?.trim() || null;
+        if (finalEmotion && finalEmotion.length > 10) {
+          finalEmotion = finalEmotion.slice(0, 10);
+        }
+      } catch (emotionErr) {
+        console.error("Emotion generation error:", emotionErr);
+      }
+    }
+
     // Save metadata to database
     const client = getSupabaseClient();
     const { data, error } = await client
@@ -109,7 +131,7 @@ export async function POST(request: NextRequest) {
         polished_text: polishedText || null,
         style: style || "cute",
         font_style: fontStyle || "literary",
-        emotion: emotion || null,
+        emotion: finalEmotion,
         entity: finalEntity,
       })
       .select("id")
