@@ -326,40 +326,40 @@ function EchoCardView({ card, onPreview, onInteract, standalone, onClose }: Echo
                     {card.body}
                 </p>
 
-                {/* 点赞 / 点踩 / 收藏 */}
-                <div className="mt-4 flex items-center justify-end gap-2 flex-shrink-0">
-                    <ActionButton
-                        active={card.liked}
-                        accent="#5c93d8"
-                        onClick={() => onInteract("like")}>
-                        <ThumbsUp className="w-4 h-4" fill={card.liked ? "currentColor" : "none"} />
-                    </ActionButton>
-                    <ActionButton
-                        active={card.disliked}
-                        accent="#8a8f9c"
-                        onClick={() => onInteract("dislike")}>
-                        <ThumbsDown className="w-4 h-4" fill={card.disliked ? "currentColor" : "none"} />
-                    </ActionButton>
-                    <ActionButton
-                        active={card.favorited}
-                        accent="#d9a35c"
-                        onClick={() => onInteract("favorite")}>
-                        <Bookmark className="w-4 h-4" fill={card.favorited ? "currentColor" : "none"} />
-                    </ActionButton>
+                {/* 溯源标签 + 点赞 / 点踩 / 收藏：同一行对齐 */}
+                <div className="mt-4 flex items-center gap-2 flex-shrink-0">
+                    <button
+                        onClick={onPreview}
+                        className="flex items-center gap-2 pl-1 pr-3 py-1 rounded-full border border-white/70 bg-white/50 hover:bg-white/70 transition-colors flex-1 min-w-0">
+                        <img
+                            src={card.sourceImageUrl}
+                            alt="溯源"
+                            className="w-6 h-6 rounded-full object-cover flex-shrink-0" />
+                        <span className="text-[11px] text-[#33507a]/70 truncate">
+                            源自 {formatSourceDate(card.sourceDate)}{card.sourceEntity ? ` · ${card.sourceEntity}` : ""} 的记忆
+                        </span>
+                    </button>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                        <ActionButton
+                            active={card.liked}
+                            accent="#5c93d8"
+                            onClick={() => onInteract("like")}>
+                            <ThumbsUp className="w-4 h-4" fill={card.liked ? "currentColor" : "none"} />
+                        </ActionButton>
+                        <ActionButton
+                            active={card.disliked}
+                            accent="#8a8f9c"
+                            onClick={() => onInteract("dislike")}>
+                            <ThumbsDown className="w-4 h-4" fill={card.disliked ? "currentColor" : "none"} />
+                        </ActionButton>
+                        <ActionButton
+                            active={card.favorited}
+                            accent="#d9a35c"
+                            onClick={() => onInteract("favorite")}>
+                            <Bookmark className="w-4 h-4" fill={card.favorited ? "currentColor" : "none"} />
+                        </ActionButton>
+                    </div>
                 </div>
-
-                {/* 溯源标签 */}
-                <button
-                    onClick={onPreview}
-                    className="mt-2.5 self-start flex items-center gap-2 pl-1 pr-3 py-1 rounded-full border border-white/70 bg-white/50 hover:bg-white/70 transition-colors max-w-full flex-shrink-0">
-                    <img
-                        src={card.sourceImageUrl}
-                        alt="溯源"
-                        className="w-6 h-6 rounded-full object-cover flex-shrink-0" />
-                    <span className="text-[11px] text-[#33507a]/70 truncate">
-                        源自 {formatSourceDate(card.sourceDate)}{card.sourceEntity ? ` · ${card.sourceEntity}` : ""} 的记忆
-                    </span>
-                </button>
             </div>
         </section>
     );
