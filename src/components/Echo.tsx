@@ -48,8 +48,8 @@ const TYPE_META: Record<EchoType, {
     event: { label: "近期活动", icon: Ticket, accent: "#c76b96", tint: "rgba(199,107,150,0.16)" },
 };
 
-// 卡片相对滚动容器缩短的高度（上下各留出一半），露出前后卡片的一角作为可滑动线索
-const PEEK = 22;
+// 卡片相对滚动容器缩短的高度（上下各留出一半），露出前后卡片的顶部/底部作为可滑动线索
+const PEEK = 56;
 
 function formatSourceDate(dateStr: string | null): string {
     if (!dateStr) return "";
@@ -402,7 +402,7 @@ function CollectionView({ cards, isLoading, activeType, onSelectType, onSelectCa
 
     return (
         <div className="flex-1 min-h-0 flex flex-col">
-            {/* 类型标签 */}
+            {/* 类型标签：全部半透明玻璃，激活状态用色相和边框透露而非填色 */}
             <div className="flex gap-2 overflow-x-auto px-5 py-3 flex-shrink-0" style={{ scrollbarWidth: "none" }}>
                 {TYPE_ORDER.map((t) => {
                     const m = TYPE_META[t];
@@ -416,9 +416,12 @@ function CollectionView({ cards, isLoading, activeType, onSelectType, onSelectCa
                             onClick={() => onSelectType(t)}
                             className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-colors"
                             style={{
-                                background: isActive ? m.accent : "rgba(255,255,255,0.5)",
-                                borderColor: isActive ? m.accent : "rgba(255,255,255,0.7)",
-                                color: isActive ? "#fff" : "#33507a",
+                                background: isActive ? "rgba(255,255,255,0.7)" : "rgba(255,255,255,0.35)",
+                                borderColor: isActive ? m.accent : "rgba(255,255,255,0.6)",
+                                color: isActive ? m.accent : "rgba(51,80,122,0.7)",
+                                backdropFilter: "blur(14px) saturate(160%)",
+                                WebkitBackdropFilter: "blur(14px) saturate(160%)",
+                                boxShadow: isActive ? `0 4px 12px ${m.accent}33` : "none",
                             }}>
                             <Icon className="w-3.5 h-3.5" />
                             <span className="text-xs whitespace-nowrap" style={{ fontFamily: "\"Noto Serif SC\", serif" }}>
@@ -427,7 +430,7 @@ function CollectionView({ cards, isLoading, activeType, onSelectType, onSelectCa
                             {count > 0 && (
                                 <span
                                     className="text-[10px] px-1.5 rounded-full"
-                                    style={{ background: isActive ? "rgba(255,255,255,0.3)" : m.tint, color: isActive ? "#fff" : m.accent }}>
+                                    style={{ background: m.tint, color: m.accent }}>
                                     {count}
                                 </span>
                             )}
@@ -474,17 +477,20 @@ function StampTile({ card, onClick }: { card: EchoCard; onClick: () => void }) {
             onClick={onClick}
             className="flex flex-col items-center gap-1.5 group">
             <div
-                className="w-full aspect-square rounded-2xl flex items-center justify-center p-1 border-[3px] border-dashed transition-transform group-hover:scale-105"
+                className="w-full aspect-square rounded-2xl flex items-center justify-center transition-transform group-hover:scale-105 border border-white/60 overflow-hidden relative"
                 style={{
-                    background: "rgba(255,255,255,0.6)",
-                    borderColor: "rgba(255,255,255,0.85)",
-                    boxShadow: "0 6px 16px rgba(60,90,140,0.18)",
+                    background: `linear-gradient(155deg, rgba(255,255,255,0.55) 0%, ${meta.tint} 100%)`,
+                    backdropFilter: "blur(18px) saturate(160%)",
+                    WebkitBackdropFilter: "blur(18px) saturate(160%)",
+                    boxShadow: "0 8px 20px rgba(60,90,140,0.15)",
                 }}>
+                {/* 内层高光，营造弥散玻璃感 */}
                 <div
-                    className="w-full h-full rounded-xl flex items-center justify-center"
-                    style={{ background: `linear-gradient(150deg, ${meta.accent}cc, ${meta.accent})` }}>
-                    <Icon className="w-7 h-7 text-white" />
-                </div>
+                    className="absolute inset-0 rounded-2xl pointer-events-none"
+                    style={{
+                        background: `radial-gradient(circle at 30% 20%, rgba(255,255,255,0.55) 0%, transparent 55%), radial-gradient(circle at 80% 90%, ${meta.accent}33 0%, transparent 60%)`,
+                    }} />
+                <Icon className="w-7 h-7 relative z-10" style={{ color: meta.accent }} strokeWidth={1.8} />
             </div>
             <span
                 className="text-[11px] text-center leading-tight truncate w-full px-0.5"
@@ -499,13 +505,17 @@ function EmptyStampSlot() {
     return (
         <div className="flex flex-col items-center gap-1.5">
             <div
-                className="w-full aspect-square rounded-2xl flex items-center justify-center border-[3px] border-dashed"
-                style={{ background: "rgba(255,255,255,0.3)", borderColor: "rgba(180,195,215,0.5)" }}>
+                className="w-full aspect-square rounded-2xl flex items-center justify-center border border-dashed border-white/60"
+                style={{
+                    background: "rgba(255,255,255,0.22)",
+                    backdropFilter: "blur(14px) saturate(140%)",
+                    WebkitBackdropFilter: "blur(14px) saturate(140%)",
+                }}>
                 <div
-                    className="w-[55%] h-[55%]"
+                    className="w-[45%] h-[45%] rounded-full"
                     style={{
-                        background: "rgba(180,195,215,0.5)",
-                        borderRadius: "48% 52% 55% 45% / 55% 48% 52% 45%",
+                        background: "rgba(255,255,255,0.4)",
+                        border: "1px dashed rgba(51,80,122,0.15)",
                     }} />
             </div>
             <span className="text-[11px] text-[#33507a]/35">未收藏</span>
